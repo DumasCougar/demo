@@ -9,6 +9,7 @@ Web: https://dumascougar.github.io/demo/ · Portada y demos de Rancho, Instrucci
 ## Reglas
 - La base de datos (Supabase) es la misma que la oficial: en demo solo añadir tablas, columnas o funciones nuevas; nunca borrar, renombrar ni cambiar las que usa la oficial.
 - Probar siempre con un usuario de prueba.
+- La IA de Rancho en demo es la función `rancho-ai-demo` de Supabase (mismo código: `fuente/rancho/supabase/functions/rancho-ai/index.ts`). Al publicar hay que pasar ese código también a `rancho-ai`.
 
 ## Pasar a oficial (solo cuando Raúl diga «publica»)
 1. Comprobar que el repo oficial sigue en la versión `partida`; si ha avanzado, traer antes esos cambios.

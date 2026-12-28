@@ -95,8 +95,9 @@ window.RanchoDemo = function () {
       if (fn === 'rancho_admin_remove') { D.demo_users = T('demo_users').filter(x => x.id !== a.uid); save(); return; }
       throw new Error('No disponible en la demo');
     },
-    async ai(p) {
+    async ai(p, onEvent) {
       await wait(1800);
+      if (p.action === 'lista') return { items: [['Leche', '2 l', 'Lácteos y huevos'], ['Huevos', '1 docena', 'Lácteos y huevos'], ['Pan de molde', '', 'Panadería'], ['Tomates', '1 kg', 'Fruta y verdura'], ['Acelgas', '', 'Fruta y verdura', false], ['Detergente', '', 'Otros']].map(([name, qty, section, sure = true]) => ({ name, qty, section, sure })) };
       if (p.action === 'ticket') return { store: 'Mercadona', date: new Date().toISOString().slice(0, 10), items: [
         { name: 'Pechuga de pollo', qty: '600 g', price: 4.95, section: 'Carne' }, { name: 'Calabacines', qty: '2', price: 1.38, section: 'Fruta y verdura' }, { name: 'Huevos', qty: '12', price: 2.6, section: 'Lácteos y huevos' },
         { name: 'Leche semidesnatada', qty: '6 l', price: 5.7, section: 'Lácteos y huevos' }, { name: 'Arroz', qty: '1 kg', price: 1.45, section: 'Despensa' }, { name: 'Tomates', qty: '1 kg', price: 2.19, section: 'Fruta y verdura' }], total_ticket: 21.12 };
@@ -106,6 +107,10 @@ window.RanchoDemo = function () {
         const list = m === 'desayuno' ? POOL.slice(12) : POOL.slice(0, 12);
         const r = pick(list, m === 'desayuno' ? [] : used); used.push(r.name); return { meal: m, recipe: r };
       }) }));
+      if (onEvent) {
+        const all = days.flatMap(d => d.meals.map(m => ({ when: `${d.label}, ${m.meal}`, dish: m.recipe.name }))).map((x, k) => ({ k, ...x }));
+        onEvent({ plan: all }); for (let i = 0; i < all.length; i += 3) { await wait(500); onEvent({ ready: all.slice(i, i + 3).map(x => x.k) }); } await wait(400);
+      }
       return { title: 'Semana ' + (p.cuisines[0] || 'casera').toLowerCase(), note: 'Platos de siempre, con legumbre, pescado y algo de horno el finde.', prep: p.batch ? ['Cuece las lentejas el domingo y guárdalas en táper.', 'Deja lavadas y cortadas las verduras de la semana.'] : [], days };
     },
     async login(email) { await wait(200); return { access_token: 'demo', refresh_token: 'demo', expires_in: 3600 * 24 * 365, user: { id: ME.id, email: email || ME.email } }; },

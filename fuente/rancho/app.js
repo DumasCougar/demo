@@ -65,11 +65,19 @@ let db = {
   update: (t, f, patch) => api(`/rest/v1/${t}?${q(f)}`, { method: 'PATCH', body: patch, prefer: 'return=representation' }),
   del: (t, f) => api(`/rest/v1/${t}?${q(f)}`, { method: 'DELETE' }),
   rpc: (fn, args) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args || {} }),
-  async ai(payload) {
+  /** onEvent recibe los avisos de cómo va (solo el menú los manda). */
+  async ai(payload, onEvent) {
     await ensureFresh();
     const r = await fetch(SUPA + '/functions/v1/rancho-ai', { method: 'POST',
-      headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    const j = await r.json().catch(() => ({}));
+      headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(onEvent ? { ...payload, stream: true } : payload) });
+    let j = {};
+    if (/ndjson/.test(r.headers.get('content-type') || '')) {
+      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+      const line = l => { if (!l.trim()) return; const e = JSON.parse(l); if (e.ok || e.error) j = e; else onEvent?.(e); };
+      try { for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); } } line(buf); }
+      catch { if (!j.ok) throw new Error('Se ha cortado la conexión mientras se hacía el menú. Prueba otra vez.'); }
+      if (!j.ok && !j.error) j.error = 'La IA no terminó el menú. Prueba otra vez.';
+    } else j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) throw new Error(j.error || (r.status === 404 ? 'La IA de Rancho todavía no está activada.' : 'Error ' + r.status));
     return j.result;
   },
@@ -127,10 +135,23 @@ function confirmSheet(title, text, okLabel, fn, danger = true) {
 const BUSY = ['Pelando patatas…', 'Mirando qué hay de temporada…', 'Buscando recetas de confianza…', 'Cuadrando la semana…', 'Echando un ojo a la despensa…', 'Afilando cuchillos…', 'Probando de sal…', 'Haciendo la lista de la compra…'];
 let busyT;
 function busy(on, sub = '') {
-  $('busy').hidden = !on; clearInterval(busyT);
+  $('busy').hidden = !on; clearInterval(busyT); $('busyList').innerHTML = '';
   if (!on) return;
   let i = 0; $('busyMsg').textContent = BUSY[0]; $('busySub').textContent = sub;
   busyT = setInterval(() => { i = (i + 1) % BUSY.length; $('busyMsg').textContent = BUSY[i]; }, 3200);
+}
+// Mientras se hace el menú: primero salen los platos elegidos y se van marcando según se escribe cada receta
+function menuProgress() {
+  let plan = [], ok = new Set();
+  return e => {
+    if ($('busy').hidden) return;
+    if (e.plan) plan = e.plan;
+    (e.ready || []).forEach(k => ok.add(k));
+    if (!plan.length) return;
+    clearInterval(busyT); $('busyMsg').textContent = ok.size ? 'Escribiendo las recetas…' : '¡Ya hay platos!';
+    $('busySub').textContent = `${ok.size} de ${plan.length} recetas listas`;
+    $('busyList').innerHTML = plan.map(x => `<li class="${ok.has(x.k) ? 'ok' : ''}"><small>${esc(x.when)}</small>${esc(x.dish)}</li>`).join('');
+  };
 }
 function errMsg(err) {
   if (!navigator.onLine || err instanceof TypeError) return 'Sin conexión. Inténtalo cuando tengas internet.';
@@ -543,7 +564,7 @@ const hasSource = r => /^https?:\/\//.test(r?.source?.url || '');
 const isAI = r => r && r.cuisine !== 'A mano' && !!r.steps?.length;
 async function findOptions({ title, sub, day, meal, people, reason, free, current, done, change }) {
   const run = async () => {
-    closeSheet(); busy(true, 'Buscando 3 platos distintos. Puede tardar un minuto.');
+    closeSheet(); busy(true, 'Buscando 3 platos distintos');
     try {
       const res = await slotAI(day, meal, people, reason, { current, free, options: 3 });
       const list = (res.options?.length ? res.options : [res.recipe]).filter(r => r?.name).map(r => fixRecipe(r, people));
@@ -801,9 +822,9 @@ function wizard() {
       avoid: uniqNames([...rejected().map(x => x.n), ...recentNames(60)]), rejected: rejected().map(x => x.n),
       athletes: athletes().slice(0, Math.max(0, w.people)).map(a => ({ name: a.name || 'Instrucción', goal: GOALN[a.targets.goal] || 'entrenar', kcal: a.targets.kcal, protein: a.targets.protein })),
     };
-    closeSheet(); busy(true, `${days.length} ${days.length === 1 ? 'día' : 'días'} · ${mealOrder.length * days.length} platos. Puede tardar uno o dos minutos.`);
+    closeSheet(); busy(true, `${days.length} ${days.length === 1 ? 'día' : 'días'} · ${mealOrder.length * days.length} platos. Suele tardar menos de medio minuto.`);
     try {
-      const res = await db.ai(payload);
+      const res = await db.ai(payload, menuProgress());
       await saveNewMenu(res, payload); setMenuDesc('');
       setTimeout(lowStockSheet, 1200);
       busy(false); tab = 'menu'; store.set('tab', tab); render(); scrollTo(0, 0);
@@ -1416,7 +1437,7 @@ function renderList() {
       return `<button class="pick ${n === curList ? 'on' : ''}" data-l="${esc(n)}">${esc(listLabel(n))}${c ? ` · ${c}` : ''}</button>`; }).join('')}
       <button class="pick" id="newList">＋ Nueva lista</button>${curList ? '<button class="pick" id="listOpts">⋯</button>' : ''}</div>
     <form class="addrow" id="addShop"><input id="shopIn" data-voice="shop" placeholder="Añadir a ${esc(listLabel(curList))}: leche, 6 huevos…" maxlength="80" autocomplete="off"><button class="btn primary">Añadir</button></form>
-    <div class="toolbar"><button class="btn sm accent" id="balanced">🥗 Dieta equilibrada</button>${shop.length ? '<button class="btn sm ghost" id="shareList">Compartir</button>' : ''}${done.length ? `<button class="btn sm ghost" id="toPantry">Pasar comprados a la despensa (${done.length})</button>` : ''}</div>`;
+    <div class="toolbar"><button class="btn sm accent" id="photoList">📷 Foto de lista</button><button class="btn sm ghost" id="balanced">🥗 Dieta</button>${shop.length ? '<button class="btn sm ghost" id="shareList">Compartir</button>' : ''}${done.length ? `<button class="btn sm ghost" id="toPantry">Pasar comprados a la despensa (${done.length})</button>` : ''}</div>`;
   if (!shop.length) html += `<div class="empty"><b>La lista está vacía</b>${!curList && menu ? 'Lo que gastes al cocinar los platos del menú aparecerá aquí. También puedes añadir cosas a mano.' : curList ? 'Añade lo que quieras comprar aquí.' : 'Cuando cocines un plato del menú, lo gastado aparecerá aquí.'}</div>`;
   const groups = SECTIONS.map(s => [s, pend.filter(i => (SECTIONS.includes(i.section) ? i.section : 'Otros') === s)]).filter(g => g[1].length);
   for (const [s, list] of groups) html += `<div class="group"><span>${esc(s)}</span><span>${list.length}</span></div><div class="items">${list.map(itemRow).join('')}</div>`;
@@ -1426,6 +1447,7 @@ function renderList() {
   v.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { curList = b.dataset.l; store.set('list', curList); renderList(); });
   $('newList').onclick = () => listNameSheet();
   $('balanced').onclick = balancedSheet;
+  $('photoList').onclick = () => $('listInput').click();
   if ($('listOpts')) $('listOpts').onclick = () => {
     const b = openSheet(`<h2>${esc(curList)}</h2><div class="actions"><button class="btn ghost" id="lRen">Renombrar</button><button class="btn accent" id="lDel">Borrar lista</button></div>`);
     b.querySelector('#lRen').onclick = () => listNameSheet(curList);
@@ -1611,6 +1633,50 @@ $('ticketInput').onchange = async e => {
     ticketReview(res);
   } catch (err) { busy(false); toast(errMsg(err), 10000); }
 };
+// ---------- foto de una lista escrita a mano → lista de la compra
+$('listInput').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  busy(true, 'Leyendo tu letra…');
+  try {
+    const res = await db.ai({ action: 'lista', image: await shrink(f), mime: 'image/jpeg' });
+    busy(false);
+    if (!res.items?.length) return toast(res.error || 'No he podido leer ninguna lista en esa foto. Prueba con más luz y el papel entero.', 6000);
+    handListSheet(res.items);
+  } catch (err) { busy(false); toast(errMsg(err), 10000); }
+};
+function handListSheet(found) {
+  let to = curList;
+  const pending = n => items.some(i => i.kind === 'shop' && !i.done && !i.deleted && (i.list || '') === to && norm(i.name) === norm(n));
+  const rows = found.map(i => ({ name: nice(i.name), qty: i.qty || '', section: SECTIONS.includes(i.section) ? i.section : guessSection(i.name), sure: i.sure !== false, on: true, touched: false }));
+  const doubts = rows.filter(x => !x.sure).length, lists = listNames();
+  const b = openSheet(`<h2>De tu papel a la lista</h2><p class="soft">${rows.length} ${rows.length === 1 ? 'producto' : 'productos'}. Quita lo que no quieras y corrige lo que haga falta.${doubts ? ` <b>${doubts === 1 ? 'Hay uno que no leo bien' : `Hay ${doubts} que no leo bien`}</b>: ${doubts === 1 ? 'está marcado' : 'están marcados'}.` : ''}</p>
+    ${lists.length > 1 ? `<label>¿A qué lista?</label><div class="chips" id="hlTo" style="margin-bottom:10px">${lists.map(n => `<button class="pick" data-l="${esc(n)}">${esc(listLabel(n))}</button>`).join('')}</div>` : ''}
+    <div class="items hand" id="hlRows">${rows.map((x, k) => `<div class="item" data-k="${k}"><button class="tick" aria-label="Incluir ${esc(x.name)}"></button><span class="name"><input data-n value="${esc(x.name)}" maxlength="80" aria-label="Producto"><small></small></span><input data-q value="${esc(x.qty)}" maxlength="30" placeholder="Cant." aria-label="Cantidad de ${esc(x.name)}"></div>`).join('')}</div>
+    <div class="actions"><button class="btn accent" id="hlOk"></button></div>`);
+  const paint = () => {
+    b.querySelectorAll('#hlTo .pick').forEach(x => x.classList.toggle('on', x.dataset.l === to));
+    b.querySelectorAll('#hlRows .item').forEach(el => {
+      const x = rows[el.dataset.k], dup = pending(x.name); if (!x.touched) x.on = !dup;
+      el.classList.toggle('done', x.on); el.classList.toggle('doubt', !x.sure);
+      el.querySelector('small').textContent = dup ? 'Ya está en la lista' : x.sure ? '' : 'No lo leo bien, repásalo';
+    });
+    const n = rows.filter(x => x.on && x.name.trim()).length; b.querySelector('#hlOk').textContent = n ? `Añadir ${n} a ${listLabel(to)}` : 'No añadir nada';
+  };
+  b.querySelectorAll('#hlTo .pick').forEach(x => x.onclick = () => { to = x.dataset.l; paint(); });
+  b.querySelectorAll('#hlRows .item').forEach(el => {
+    const x = rows[el.dataset.k];
+    el.querySelector('.tick').onclick = () => { x.on = !x.on; x.touched = true; paint(); };
+    el.querySelector('[data-n]').oninput = e => { x.name = e.target.value; x.sure = true; x.renamed = true; paint(); };
+    el.querySelector('[data-q]').oninput = e => { x.qty = e.target.value; };
+  });
+  b.querySelector('#hlOk').onclick = async () => {
+    const add = rows.filter(x => x.on && x.name.trim()).map(x => ({ id: uid(), kind: 'shop', name: nice(x.name.trim()), qty: x.qty.trim(), section: x.renamed ? guessSection(x.name) : x.section, done: false, deleted: false, source: 'foto', list: to }));
+    closeSheet(); if (!add.length) return;
+    curList = to; store.set('list', curList);
+    await saveItems(add); render(); toast(`${add.length} ${add.length === 1 ? 'producto añadido' : 'productos añadidos'} a ${listLabel(to)}`);
+  };
+  paint();
+}
 const eur = n => (Number(n) || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 // Lo que falta en casa para un hueco del menú (plato principal y otros platos, con sus raciones)
 function missingFor(slot) {

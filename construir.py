@@ -27,6 +27,7 @@ for app in cfg['apps']:
         if 'vendor' in f.parts or f.suffix not in ('.js', '.html', '.json', '.webmanifest'): continue
         t = f.read_text('utf-8')
         for a, b in URLS: t = t.replace(a, b)
+        t = t.replace('/functions/v1/rancho-ai', '/functions/v1/rancho-ai-demo')   # la demo usa su propia función de IA
         t = t.replace("'/auth/v1/logout'", "'/auth/v1/logout?scope=local'")   # salir de la demo no cierra la oficial
         if f.suffix == '.html':
             t = re.sub(r'(<meta charset=[^>]+>)', lambda m: m[1] + cabeza, t, count=1, flags=re.I)

@@ -76,9 +76,10 @@
 <!-- Hojas y capas -->
 <div id="sheet" class="sheet" hidden><div class="sheet-card" role="dialog" aria-modal="true"><button class="x" id="sheetX" aria-label="Cerrar">×</button><div id="sheetBody"></div></div></div>
 <div id="cook" class="cook" hidden></div>
-<div id="busy" class="busy" hidden><div><div class="pot"><img src="icons/logo.svg" alt="" width="84" height="84"><i></i><i></i><i></i></div><p id="busyMsg"></p><small id="busySub"></small></div></div>
+<div id="busy" class="busy" hidden><div><div class="pot"><img src="icons/logo.svg" alt="" width="84" height="84"><i></i><i></i><i></i></div><p id="busyMsg"></p><small id="busySub"></small><ul id="busyList"></ul></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <input id="ticketInput" type="file" accept="image/*" capture="environment" hidden>
+<input id="listInput" type="file" accept="image/*" hidden>
 
 <script>if (/[?&]demo\b/.test(location.search)) document.write('<script src="demo.js"><\/script>');</script>
 <script src="familia/novedades.js?v=3"></script>
