@@ -2,7 +2,7 @@
 // construir.py lo mete al principio de cada página y de cada sw.js. No va en la app oficial.
 (function () {
   'use strict';
-  const P = 'demo:', G = self;
+  const G = self, P = /[?&]demo\b/.test(G.location.search) ? 'demo-inventados:' : 'demo:';   // «Datos inventados» no comparte sesión con la demo real
   if (G.Storage) {
     const S = G.Storage.prototype, local = G.localStorage;
     for (const m of ['getItem', 'setItem', 'removeItem']) {
