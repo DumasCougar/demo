@@ -1,8 +1,8 @@
 {
-  "construccion": 1,
+  "construccion": 2,
   "apps": [
-    { "id": "rancho", "nombre": "Rancho", "que": "Menús, recetas y lista de la compra", "partida": "1.21.2", "demo": 0, "inventados": true, "cambios": [] },
-    { "id": "instruccion", "nombre": "Instrucción", "que": "El Sargento te entrena cada día", "partida": "0.20.1", "demo": 0, "inventados": true, "cambios": [] },
-    { "id": "avanzada", "nombre": "Avanzada", "que": "Rutas a pie y en 4x4, versión web", "partida": "1.0.36", "demo": 0, "inventados": false, "cambios": [] }
+    {"id": "rancho", "nombre": "Rancho", "que": "Menús, recetas y lista de la compra", "partida": "1.21.2", "demo": 0, "inventados": true, "cambios": []},
+    {"id": "instruccion", "nombre": "Instrucción", "que": "El Sargento te entrena cada día", "partida": "0.20.1", "demo": 1, "inventados": true, "cambios": ["El nombre lleva la «I» del logo, con el galón dorado, en la entrada y en la cabecera", "Los muñecos son ahora una persona en 3D: 63 ejercicios rehechos, con silla, mochila, barra o esterilla cuando hacen falta", "Al cambiar de lado, la figura también cambia de lado"]},
+    {"id": "avanzada", "nombre": "Avanzada", "que": "Rutas a pie y en 4x4, versión web", "partida": "1.0.36", "demo": 0, "inventados": false, "cambios": []}
   ]
 }
