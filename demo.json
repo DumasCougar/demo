@@ -1,0 +1,8 @@
+{
+  "construccion": 1,
+  "apps": [
+    { "id": "rancho", "nombre": "Rancho", "que": "Menús, recetas y lista de la compra", "partida": "1.21.2", "demo": 0, "inventados": true, "cambios": [] },
+    { "id": "instruccion", "nombre": "Instrucción", "que": "El Sargento te entrena cada día", "partida": "0.20.1", "demo": 0, "inventados": true, "cambios": [] },
+    { "id": "avanzada", "nombre": "Avanzada", "que": "Rutas a pie y en 4x4, versión web", "partida": "1.0.36", "demo": 0, "inventados": false, "cambios": [] }
+  ]
+}

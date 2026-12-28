@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Avanzada</title>
+<meta name="description" content="Rutas a pie y en 4x4 con mapas topográficos del IGN y militares, también sin conexión.">
+<meta name="theme-color" content="#1B3352">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Avanzada">
+<link rel="manifest" href="manifest.webmanifest?v=17">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=17">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=17">
+<link rel="shortcut icon" href="icons/favicon.ico?v=17">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=17">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map"></div>
+
+<div id="status" hidden></div>
+
+<div id="placeUI" class="place" hidden>
+  <div class="cross" aria-hidden="true"></div>
+  <div class="placebar">
+    <span>Toca el mapa donde quieras el punto, o muévelo hasta la cruz</span>
+    <div class="actions"><button id="placeCancel">Cancelar</button><button id="placeOk" class="main">Poner aquí</button></div>
+  </div>
+</div>
+
+<div id="selUI" class="place" hidden>
+  <div class="placebar">
+    <span id="selTxt">Toca la primera esquina</span>
+    <div class="actions"><button id="selCancel">Cancelar</button></div>
+  </div>
+</div>
+
+<button id="unsaved" class="unsaved" hidden>⚠ Esta zona no está guardada · Toca para guardarla</button>
+
+<div id="navCard" class="navcard" hidden>
+  <div class="arrow-wrap"><svg id="navArrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 82 88 50 70 18 88Z"/></svg></div>
+  <div class="navtxt">
+    <b id="navDist">—</b>
+    <span id="navName"></span>
+    <span id="navWarn" class="warn" hidden>Fuera de ruta</span>
+  </div>
+  <button id="navStop" aria-label="Terminar navegación">✕</button>
+</div>
+
+<button id="bSearch" class="searchpill" aria-label="Buscar municipio o lugar">
+  <svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg>
+  <span>Buscar municipio</span>
+</button>
+
+<div id="measureUI" class="place" hidden>
+  <div class="placebar">
+    <b id="mTotal" class="mtotal">0 m</b>
+    <span id="mTxt">Toca el mapa para ir marcando el recorrido que quieres medir</span>
+    <div class="actions"><button id="mUndo">Deshacer</button><button id="mClear">Borrar</button><button id="mDone" class="main">Terminar</button></div>
+  </div>
+</div>
+
+<div class="tools">
+  <button id="bLayers" class="round" aria-label="Capas del mapa" title="Capas">
+    <svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5Zm-7.6 8.2L2 12.4l10 5 10-5-2.4-1.2L12 15l-7.6-3.8Zm0 4.4L2 16.8l10 5 10-5-2.4-1.2L12 19.4l-7.6-3.8Z"/></svg>
+  </button>
+  <button id="bDownload" class="round" aria-label="Guardar zona sin conexión" title="Guardar zona">
+    <svg viewBox="0 0 24 24"><path d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3V3ZM4 18h16v2H4z"/></svg>
+  </button>
+  <button id="bHome" class="round" aria-label="Volver a casa" title="Volver a casa">
+    <svg viewBox="0 0 24 24"><path d="M12 3 2 11.5l1.3 1.5L5 11.6V21h5.5v-6h3v6H19v-9.4l1.7 1.4 1.3-1.5L12 3Z"/></svg>
+  </button>
+  <button id="bMark" class="round" aria-label="Marcar punto o ir a un punto" title="Puntos">
+    <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>
+  </button>
+  <button id="bSites" class="round" aria-label="Sitios en el mapa: agua, refugios, alojamiento…" title="Sitios en el mapa">
+    <svg viewBox="0 0 24 24"><path d="M12 2.5 14.8 8.6l6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7L12 2.5Z"/></svg>
+  </button>
+  <button id="bMenu" class="round" aria-label="Menú" title="Menú">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
+  </button>
+</div>
+
+<div id="gpsAcc" class="gps" role="status" hidden></div>
+<button id="bLocate" class="round locate" aria-label="Mi posición" title="Mi posición">
+  <svg viewBox="0 0 24 24"><path d="M11 2h2v3.1A7 7 0 0 1 18.9 11H22v2h-3.1A7 7 0 0 1 13 18.9V22h-2v-3.1A7 7 0 0 1 5.1 13H2v-2h3.1A7 7 0 0 1 11 5.1V2Zm1 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z"/></svg>
+</button>
+
+<div class="panel">
+  <div class="stats">
+    <div><b id="sDist">—</b><span>Distancia</span></div>
+    <div><b id="sTime">—</b><span>Tiempo</span></div>
+    <div><b id="sGain">—</b><span>Subida</span></div>
+    <div><b id="sAlt">—</b><span>Altitud</span></div>
+  </div>
+  <button id="bPause" class="pause" hidden aria-label="Pausar o reanudar la grabación">❚❚</button>
+  <button id="bRec" class="rec">● Grabar</button>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true">
+    <button id="sheetX" class="x" aria-label="Cerrar">×</button>
+    <h2 id="sheetTitle"></h2>
+    <div id="sheetBody"></div>
+    <div id="sheetActions" class="actions"></div>
+  </div>
+</div>
+
+
+<div id="login" class="login" hidden>
+  <div class="login-in">
+    <header class="hero">
+      <img class="logo" src="icons/logo.png" alt="" width="132" height="132">
+      <h1>Avanzada</h1>
+      <p class="lead">Rutas a pie y en 4x4 con los mapas del IGN y del Ejército. Sigue funcionando cuando no hay cobertura.</p>
+      <ul class="feats">
+        <li>Topográfico y militar</li><li>Sin cobertura</li><li>Volver a casa</li><li>Aviso fuera de ruta</li>
+      </ul>
+    </header>
+    <form id="loginForm" class="login-card" autocomplete="on">
+      <h2>Entrar</h2>
+      <label for="lEmail">Correo</label>
+      <input id="lEmail" type="email" autocomplete="username" required>
+      <label for="lPass">Contraseña</label>
+      <input id="lPass" type="password" autocomplete="current-password" required>
+      <button id="lBtn" type="submit" class="go">Entrar</button>
+      <p id="lMsg" class="msg" role="alert"></p>
+      <div class="noacc"><span>¿Aún no tienes cuenta?</span><button id="askBtn" type="button" class="ask">✉ Pedir acceso</button></div>
+      <p id="lVer" class="hint" style="opacity:.7;margin-top:8px"></p>
+    </form>
+    <form id="askForm" class="login-card" autocomplete="on" hidden>
+      <h2>Pedir acceso</h2>
+      <p class="hint">Cuéntanos quién eres y te responderemos por correo.</p>
+      <label for="aName">Nombre y apellidos</label>
+      <input id="aName" type="text" autocomplete="name" minlength="2" maxlength="80" required>
+      <label for="aEmail">Correo (será tu usuario)</label>
+      <input id="aEmail" type="email" autocomplete="email" maxlength="120" required>
+      <label for="aPhone">Teléfono (opcional)</label>
+      <input id="aPhone" type="tel" autocomplete="tel" maxlength="30">
+      <fieldset id="aUses" class="uses"><legend>¿Para qué la usarías?</legend>
+        <label><input type="checkbox" value="A pie">A pie</label><label><input type="checkbox" value="4x4">4x4</label><label><input type="checkbox" value="Escalada">Escalada</label><label><input type="checkbox" value="Bicicleta">Bicicleta</label>
+      </fieldset>
+      <label for="aDevice">¿Dónde la usarías?</label>
+      <select id="aDevice"><option>Móvil Android</option><option>iPhone o iPad</option><option>Ordenador</option></select>
+      <label for="aText">Mensaje (opcional)</label>
+      <textarea id="aText" rows="3" maxlength="600" placeholder="Por ejemplo, quién te ha hablado de Avanzada"></textarea>
+      <button id="aBtn" type="submit" class="go">Enviar solicitud</button>
+      <p id="aMsg" class="msg" role="alert"></p>
+      <p class="hint">Solo el administrador ve estos datos y solo se usan para darte acceso.</p>
+      <button id="aBack" type="button" class="back">‹ Volver a Entrar</button>
+    </form>
+    <div id="askDone" class="login-card" role="status" hidden>
+      <h2>Solicitud enviada ✓</h2>
+      <p class="donet">Cuando te den acceso, recibirás tus datos para entrar en <b id="aDoneMail"></b>.</p>
+      <button id="aDoneBack" type="button" class="go">Volver</button>
+    </div>
+  </div>
+</div>
+
+<input id="fileGpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
+
+<script src="vendor/leaflet.js"></script>
+<script src="escalada.js"></script>
+<script src="https://dumascougar.github.io/rancho/familia/novedades.js?v=3"></script>
+<script src="https://dumascougar.github.io/rancho/familia/cuenta.js?v=2"></script>
+<script src="app.js"></script>
+</body>
+</html>
