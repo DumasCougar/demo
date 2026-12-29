@@ -70,6 +70,7 @@ async function actualiza(id, b) {
   try {
     await Promise.all([traeApp(id), nuevo('./')]);
     try { for (const g of await navigator.serviceWorker.getRegistrations()) if (new URL(g.scope).pathname.startsWith(`/demo/${id}/`)) await g.update().catch(() => {}); } catch {}
+    try { const c = new BroadcastChannel('demo-actualiza'); c.postMessage(id); setTimeout(() => c.close(), 500); } catch {}
     avisos[id] = 'Listo, tienes lo último a las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + '.';
     await pinta(); document.querySelector(`#${id} [data-act]`)?.focus({ preventScroll: true });
   } catch { b.disabled = false; b.textContent = 'Actualizar'; msg.textContent = navigator.onLine ? 'No se ha podido actualizar. Prueba otra vez en un momento.' : 'Sin conexión. Prueba cuando tengas internet.'; }
@@ -91,6 +92,7 @@ async function pinta() {
   }).catch(() => {});
 }
 pinta();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.querySelector('[data-act]:disabled')) pinta(); });   // al volver, versiones al día
 </script>
 </body>
 </html>
