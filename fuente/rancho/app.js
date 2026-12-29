@@ -492,7 +492,7 @@ async function saveItems(rows) {
 }
 
 // ------------------------------------------------------------------ navegación
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { if (!$('cook').hidden) closeCook(); sheetClose = null; closeSheet(); tab = b.dataset.tab; store.set('tab', tab); render(); scrollTo(0, 0); });
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { if (!$('cook').hidden) closeCook(); sheetClose = null; closeSheet(); tab = b.dataset.tab; panOpen = null; store.set('tab', tab); render(); scrollTo(0, 0); });
 $('meBtn').onclick = accountSheet;
 $('hhBtn').onclick = () => hh ? householdSheet() : null;
 
@@ -1546,14 +1546,17 @@ function addManual(kind, text) {
 }
 
 // ------------------------------------------------------------------ DESPENSA (+ ticket)
+// El apartado de añadir va plegado; si lo abres, sigue abierto mientras estés en la despensa (para meter varias cosas seguidas)
+let panOpen = null;
 function renderPantry() {
   const pan = items.filter(i => i.kind === 'pantry');
   let html = `<div class="head"><div><span class="kicker">${pan.length ? `${pan.length} cosas en casa` : 'Lo que tienes en casa'}</span><h2>Despensa</h2><p>El menú gasta primero lo que hay aquí.</p></div></div>
+    <details class="fold" id="panAdd"${panOpen ?? !pan.length ? ' open' : ''}><summary><i aria-hidden="true">+</i><span><b>Añadir alimentos</b><small>Con la foto del ticket o a mano</small></span></summary>
     <button class="btn accent wide" id="ticketBtn">📷 Foto del ticket de la compra</button>
-    <form id="addPan" style="margin:12px 0">
+    <form id="addPan" style="margin:12px 0 0">
       ${productFields('pan')}
-      <div class="addrow" style="margin:8px 0 0"><input id="panPrice" inputmode="decimal" placeholder="Precio € (opcional)" aria-label="Precio" style="flex:0 0 150px"><input id="panNote" data-voice placeholder="Nota (opcional): caduca el viernes…" aria-label="Nota" maxlength="200" style="flex:1"></div>
-      <button class="btn primary wide" style="margin-top:8px">Añadir a la despensa</button></form>`;
+      <div class="addrow" style="margin:8px 0 0"><input id="panPrice" inputmode="decimal" placeholder="Precio €" aria-label="Precio (opcional)" style="flex:0 0 116px"><input id="panNote" data-voice placeholder="Nota (opcional)" aria-label="Nota (opcional)" maxlength="200" style="flex:1"></div>
+      <button class="btn primary wide" style="margin-top:8px">Añadir a la despensa</button></form></details>`;
   if (pan.length > 3) html += `<input id="panSearch" type="search" placeholder="🔍 Buscar en la despensa" autocomplete="off" style="margin-bottom:4px">`;
   if (!pan.length) html += `<div class="empty"><b>No hay nada apuntado</b>Haz una foto al ticket al volver del súper o apunta lo que tengas en la nevera.</div>`;
   if (pan.length) html += `<p class="soft" style="font-size:13px;margin:4px 2px 0">Arrastra con ⠿ para cambiar de sección · toca un producto para editarlo o añadir una nota</p>`;
@@ -1566,6 +1569,7 @@ function renderPantry() {
   if (pan.length) html += `<div class="toolbar" style="margin-top:14px"><button class="btn sm ghost" id="useNow">Preparar menú con esto</button><button class="btn sm link" id="emptyPan">Vaciar despensa</button></div>`;
   $('view').innerHTML = html;
   bindItems($('view'));
+  $('panAdd').ontoggle = e => { panOpen = e.target.open; };
   const pf = wireProductFields($('addPan'), 'pan');
   $('addPan').onsubmit = e => {
     e.preventDefault();

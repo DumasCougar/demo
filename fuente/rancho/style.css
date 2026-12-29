@@ -330,3 +330,13 @@ body.no-nav{--navh:0px}
 /* mi avatar */
 .avatar{overflow:hidden}.avatar svg{display:block;width:100%;height:100%}
 #meBtn{padding:0;border:0}
+/* apartado plegable (añadir a la despensa) */
+.fold{margin:0 0 12px;border:1.5px solid var(--line);border-radius:16px;background:#fff}
+.fold>summary{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 14px;cursor:pointer;list-style:none;border-radius:15px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;font:400 24px/1 system-ui,sans-serif;transition:transform .15s}
+.fold>summary span{flex:1}.fold>summary b,.fold>summary small{display:block}.fold>summary small{color:var(--soft);font-size:13px}
+.fold>summary::after{content:"";flex:none;width:9px;height:9px;margin:-5px 4px 0;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.fold[open]{padding:0 14px 14px;background:none}.fold[open]>summary{margin:0 -14px 4px}
+.fold[open]>summary i{transform:rotate(45deg)}.fold[open]>summary::after{margin-top:5px;transform:rotate(-135deg)}
+.fold>summary:focus-visible{outline:3px solid var(--gold,#C8A15A);outline-offset:2px}
