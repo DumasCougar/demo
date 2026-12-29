@@ -26,7 +26,6 @@
   const D = G.__DEMO__;
   if (!G.document || !D || G.top !== G) return;
   // «Actualizar» en la portada también recarga la demo si ya estaba abierta en otra ventana
-  try { new BroadcastChannel('demo-actualiza').onmessage = e => { if (e.data === D.app) location.reload(); }; } catch {}
   const pinta = () => {
     const a = document.createElement('a');
     a.id = 'demoTab'; a.href = '../'; a.textContent = 'DEMO ' + D.version; a.setAttribute('aria-label', 'Versión demo ' + D.version + '. Volver a la portada de demos');

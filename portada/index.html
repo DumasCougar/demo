@@ -38,7 +38,8 @@ h2{margin:0;font-size:34px;line-height:1;font-weight:700;font-stretch:80%}
 .ojo{margin:12px 0 0;color:#9A2F18;font-weight:600}
 .bot{display:flex;gap:8px;margin-top:18px}
 .bot a,.bot button{flex:0 1 auto;min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 18px;border:2px solid var(--marino);border-radius:6px;color:var(--marino);text-decoration:none;font-weight:650;font-stretch:88%;line-height:1.1}
-.bot button{background:var(--senal);font:inherit;font-weight:650;font-stretch:88%;line-height:1.1;cursor:pointer}.bot button:disabled{opacity:.65}
+.bot button{background:var(--senal);font:inherit;font-weight:650;font-stretch:88%;line-height:1.1;cursor:pointer}.bot button:disabled{background:transparent;border-color:var(--linea);color:var(--gris);cursor:default}
+.conf{margin-top:16px;padding:16px 18px;border:2px solid var(--marino);border-radius:6px;background:#fff}.conf p{margin:0}.conf ol{margin:10px 0 0;padding-left:22px}.conf .bot [data-no]{background:transparent}
 .msg{margin:10px 0 0;font-weight:500}.msg:empty{display:none}
 .bot a.p{background:var(--marino);color:#fff}
 a:focus-visible,button:focus-visible{outline:3px solid var(--bronce);outline-offset:3px}
@@ -47,7 +48,7 @@ footer.ancho{padding-top:26px;padding-bottom:48px;color:var(--gris)}footer p{mar
 </style>
 </head>
 <body>
-<header><div class="ancho"><h1>Estilo de vida, demos</h1><p>Aquí se prueban los cambios. Las apps oficiales no se mueven hasta que se publica.</p></div></header>
+<header><div class="ancho"><h1>Estilo de vida, demos</h1><p>Aquí se prueban los cambios. «Actualizar» los pasa a la app oficial.</p></div></header>
 <main class="ancho" id="apps"><p class="nada" style="padding:28px 0">Cargando las demos…</p></main>
 <footer class="ancho">
 <p><b>Entra con un usuario de prueba.</b> La demo usa la misma base de datos que la oficial: con tu cuenta verías y cambiarías tus datos de verdad.</p>
@@ -57,42 +58,46 @@ footer.ancho{padding-top:26px;padding-bottom:48px;color:var(--gris)}footer p{mar
 <script>
 const OF = { rancho: ['/rancho/', 'version'], instruccion: ['/instruccion/', 'version'], avanzada: ['/senda-web/', 'web'] };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// Trae lo último de una demo (y de la portada) sin pasar por lo guardado en el navegador. No toca sesiones, datos ni mapas descargados.
-const nuevo = async u => { const r = await fetch(u, { cache: 'reload' }); if (!r.ok) throw new Error(r.status); return r; };
-async function traeApp(id) {
-  const base = new URL(id + '/', location.href), doc = new DOMParser().parseFromString(await (await nuevo(base)).text(), 'text/html');
-  const u = [...doc.querySelectorAll('script[src],link[rel=stylesheet],link[rel=manifest]')].map(x => new URL(x.getAttribute('src') || x.getAttribute('href'), base)).filter(x => x.origin === location.origin);
-  await Promise.all(u.map(nuevo));
+// «Actualizar» pasa la demo a la oficial. Lo hace una tarea de GitHub que solo puede lanzar el dueño: la portada no guarda ninguna clave.
+const REPO = { rancho: 'rancho', instruccion: 'instruccion', avanzada: 'senda-web' };
+const marca = a => `${a.partida}-demo.${a.demo}`;
+const oficial = {};   // version.json de cada oficial
+let abierta = null, espera = null;   // app con la confirmación abierta; app que se está publicando
+const lee = id => fetch(OF[id][0] + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j) oficial[id] = j; }).catch(() => {});
+function estado(cfg, a) {   // { puede, msg, mal }
+  const o = oficial[a.id]; if (!a.cambios.length) return { puede: false, msg: '' };
+  if (!o) return { puede: false, msg: 'No se ha podido leer la versión oficial. Vuelve a abrir la página.', mal: true };
+  const v = o[OF[a.id][1]];
+  if (o.demo === marca(a)) return { puede: false, hecha: true, msg: `Publicada: la oficial es la ${v} y lleva todos estos cambios.` };
+  if (v !== a.partida) return { puede: false, msg: `La oficial ya va por la ${v}. Hay que poner la demo al día antes de publicar.`, mal: true };
+  const n = a.necesita && cfg.apps.find(x => x.id === a.necesita);
+  if (n && n.cambios.length && oficial[n.id]?.demo !== marca(n)) return { puede: false, msg: `Actualiza antes ${n.nombre}: comparten archivos.` };
+  return { puede: true, msg: '' };
 }
-const avisos = {};   // lo que dice cada app después de pulsar «Actualizar»
-async function actualiza(id, b) {
-  const msg = document.querySelector(`#${id} .msg`); b.disabled = true; b.textContent = 'Actualizando…'; msg.textContent = '';
-  try {
-    await Promise.all([traeApp(id), nuevo('./')]);
-    try { for (const g of await navigator.serviceWorker.getRegistrations()) if (new URL(g.scope).pathname.startsWith(`/demo/${id}/`)) await g.update().catch(() => {}); } catch {}
-    try { const c = new BroadcastChannel('demo-actualiza'); c.postMessage(id); setTimeout(() => c.close(), 500); } catch {}
-    avisos[id] = 'Listo, tienes lo último a las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + '.';
-    await pinta(); document.querySelector(`#${id} [data-act]`)?.focus({ preventScroll: true });
-  } catch { b.disabled = false; b.textContent = 'Actualizar'; msg.textContent = navigator.onLine ? 'No se ha podido actualizar. Prueba otra vez en un momento.' : 'Sin conexión. Prueba cuando tengas internet.'; }
-}
-const num = v => String(v).split('.').reduce((a, x) => a * 1000 + (+x || 0), 0);
 async function pinta() {
   const caja = document.getElementById('apps');
   let cfg; try { cfg = await (await fetch('demo.json?t=' + Date.now(), { cache: 'no-store' })).json(); }
   catch { caja.innerHTML = '<p class="ojo" style="padding:28px 0">No se ha podido cargar la lista. Comprueba la conexión y vuelve a abrir la página.</p>'; return; }
-  caja.innerHTML = cfg.apps.map(a => `<section class="app" id="${a.id}">
+  await Promise.all(cfg.apps.map(a => lee(a.id)));
+  if (espera && oficial[espera]?.demo === marca(cfg.apps.find(x => x.id === espera))) espera = abierta = null;
+  caja.innerHTML = cfg.apps.map(a => { const e = estado(cfg, a); return `<section class="app" id="${a.id}">
     <div class="cab"><img src="iconos/${a.id}/icon-192.png" alt=""><div><h2>${esc(a.nombre)}</h2><p>${esc(a.que)}</p></div></div>
     <div class="via" aria-hidden="true"><i></i>${a.cambios.map(() => '<i class="c"></i>').join('')}<i class="d"></i></div>
-    <div class="ext"><span>Oficial <b>${esc(a.partida)}</b></span><span>Demo <b>${esc(a.partida)}-demo.${a.demo}</b></span></div>
+    <div class="ext"><span>Oficial <b>${esc(oficial[a.id]?.[OF[a.id][1]] || a.partida)}</b></span><span>Demo <b>${esc(a.partida)}-demo.${a.demo}</b></span></div>
     ${a.cambios.length ? `<ul>${a.cambios.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : '<p class="nada">Sin cambios todavía: igual que la oficial.</p>'}
-    <div class="bot"><a class="p" href="${a.id}/">Abrir demo</a>${a.inventados ? `<a href="${a.id}/?demo">Datos inventados</a>` : ''}<a href="${OF[a.id][0]}">Ver oficial</a><button type="button" data-act="${a.id}">Actualizar</button></div><p class="msg" role="status">${esc(avisos[a.id] || '')}</p></section>`).join('');
-  caja.querySelectorAll('[data-act]').forEach(b => b.onclick = () => actualiza(b.dataset.act, b));
-  for (const a of cfg.apps) fetch(OF[a.id][0] + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
-    const v = j[OF[a.id][1]]; if (num(v) > num(a.partida)) document.querySelector(`#${a.id} .ext`).insertAdjacentHTML('afterend', `<p class="ojo">La oficial ya va por la ${esc(v)}. Hay que poner la demo al día antes de seguir.</p>`);
-  }).catch(() => {});
+    <div class="bot"><a class="p" href="${a.id}/">Abrir demo</a>${a.inventados ? `<a href="${a.id}/?demo">Datos inventados</a>` : ''}<a href="${OF[a.id][0]}">Ver oficial</a><button type="button" data-act="${a.id}" ${e.puede ? '' : 'disabled'}>${e.hecha ? 'Actualizada' : 'Actualizar'}</button></div>
+    ${e.msg ? `<p class="${e.mal ? 'ojo' : 'msg'}" role="status">${esc(e.msg)}</p>` : ''}
+    ${e.puede && abierta === a.id ? `<div class="conf"><p><b>Pasar estos cambios a ${esc(a.nombre)} oficial.</b> Les llegará a todos los que usan la app.</p>
+      <ol><li>Se abre GitHub. Entra con tu cuenta si te lo pide.</li><li>Pulsa «Run workflow» y luego el botón verde «Run workflow».</li><li>Vuelve aquí: en un par de minutos pondrá «Publicada».</li></ol>
+      <div class="bot"><a class="p" data-ir="${a.id}" target="_blank" rel="noopener" href="https://github.com/DumasCougar/${REPO[a.id]}/actions/workflows/publicar-demo.yml">Abrir GitHub</a><button type="button" data-no>Cancelar</button></div>
+      ${espera === a.id ? '<p class="msg" role="status">Esperando a que se publique…</p>' : ''}</div>` : ''}</section>`; }).join('');
+  caja.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { abierta = abierta === b.dataset.act ? null : b.dataset.act; espera = null; pinta(); });
+  caja.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { abierta = espera = null; pinta(); });
+  caja.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { espera = b.dataset.ir; setTimeout(pinta, 300); });
 }
 pinta();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.querySelector('[data-act]:disabled')) pinta(); });   // al volver, versiones al día
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pinta(); });   // al volver, versiones al día
+setInterval(() => { if (espera && !document.hidden) pinta(); }, 8000);
 </script>
 </body>
 </html>

@@ -68,7 +68,7 @@ let db = {
   /** onEvent recibe los avisos de cómo va (solo el menú los manda). */
   async ai(payload, onEvent) {
     await ensureFresh();
-    const r = await fetch(SUPA + '/functions/v1/rancho-ai', { method: 'POST',
+    const r = await fetch(SUPA + '/functions/v1/rancho-ai-demo', { method: 'POST',
       headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(onEvent ? { ...payload, stream: true } : payload) });
     let j = {};
     if (/ndjson/.test(r.headers.get('content-type') || '')) {

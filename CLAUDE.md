@@ -9,11 +9,11 @@ Web: https://dumascougar.github.io/demo/ · Portada y demos de Rancho, Instrucci
 ## Reglas
 - La base de datos (Supabase) es la misma que la oficial: en demo solo añadir tablas, columnas o funciones nuevas; nunca borrar, renombrar ni cambiar las que usa la oficial.
 - Probar siempre con un usuario de prueba.
-- La IA de Rancho en demo es la función `rancho-ai-demo` de Supabase (mismo código: `fuente/rancho/supabase/functions/rancho-ai/index.ts`). Al publicar hay que pasar ese código también a `rancho-ai`.
+- IA de Rancho: demo y, desde que se publique la demo.4, también la oficial usan la función `rancho-ai-demo` de Supabase (código en `fuente/rancho/supabase/functions/rancho-ai/index.ts`). Una vez publicada, **no modificarla para probar**: desplegar los cambios con otro nombre y cambiar la dirección en `fuente/rancho/app.js`. La función `rancho-ai` antigua se conserva mientras haya gente con versiones viejas.
+- `demo.json`: `resumen` es el aviso que verán los usuarios al publicar; mantenerlo al día. `necesita` = app que hay que publicar antes.
 
-## Pasar a oficial (solo cuando Raúl diga «publica»)
-1. Comprobar que el repo oficial sigue en la versión `partida`; si ha avanzado, traer antes esos cambios.
-2. Copiar `fuente/<app>/` al repo oficial (avanzada → `senda-web`), respetando su `.github/` y, en rancho, la carpeta `instruccion/` (redirección).
-3. Subir versión en `app.js`, `sw.js`, `version.json` y los `?v=`; un solo aviso con todos los cambios.
-4. En `demo.json`: `partida` = versión nueva, `demo` = 0, `cambios` = [] y `construccion` + 1.
-5. Actualizar el dossier PDF de la familia en OneDrive.
+## Pasar a oficial
+Lo hace Raúl con el botón «Actualizar» de la portada: abre la tarea «Publicar la demo» del repositorio oficial (`.github/workflows/publicar-demo.yml`, generada por `flujo-oficial.py`), que ejecuta `publicar.py`: copia, sube versión, deja la marca `demo` en `version.json` y publica. Tiene modo ensayo. Primero Rancho, porque las otras usan su carpeta `familia/`.
+Si él dice «publica», lanzar esa misma tarea: `gh workflow run publicar-demo.yml -R DumasCougar/<repo>`.
+
+**Antes de cada cambio nuevo**: mirar si la oficial ya lleva la marca de la demo actual (`version.json` → `demo`). Si la lleva, en `demo.json`: `partida` = versión oficial, `demo` = 0, `cambios` = []; poner en `fuente/<app>/` las versiones de la oficial (`app.js`, `sw.js`, `version.json`, `?v=`) y actualizar el dossier PDF de la familia en OneDrive.
