@@ -21,6 +21,10 @@ body{margin:0;background:var(--papel);color:var(--marino);font:400 16px/1.5 Sair
 header{background:var(--senal);padding:calc(env(safe-area-inset-top) + 34px) 0 26px}
 h1{margin:0;font-size:clamp(44px,12vw,92px);line-height:.92;font-weight:800;font-stretch:75%;letter-spacing:-.01em}
 header p{margin:14px 0 0;max-width:52ch;font-weight:500}
+.act{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:18px}
+.act button{min-height:46px;padding:6px 20px;border:0;border-radius:6px;background:var(--marino);color:#fff;font:650 16px/1.1 Saira,system-ui,sans-serif;font-stretch:88%;cursor:pointer}
+.act button:disabled{opacity:.65}.act button:focus-visible{outline:3px solid var(--marino);outline-offset:3px}
+.act span{font-weight:500}
 .app{padding:28px 0;border-bottom:1px solid var(--linea)}
 .cab{display:flex;gap:16px;align-items:center}
 .cab img{width:60px;height:60px;border-radius:14px;flex:none}
@@ -45,7 +49,8 @@ footer.ancho{padding-top:26px;padding-bottom:48px;color:var(--gris)}footer p{mar
 </style>
 </head>
 <body>
-<header><div class="ancho"><h1>Estilo de vida, demos</h1><p>Aquí se prueban los cambios. Las apps oficiales no se mueven hasta que se publica.</p></div></header>
+<header><div class="ancho"><h1>Estilo de vida, demos</h1><p>Aquí se prueban los cambios. Las apps oficiales no se mueven hasta que se publica.</p>
+<div class="act"><button id="act" type="button">Actualizar las demos</button><span id="actMsg" role="status"></span></div></div></header>
 <main class="ancho" id="apps"><p class="nada" style="padding:28px 0">Cargando las demos…</p></main>
 <footer class="ancho">
 <p><b>Entra con un usuario de prueba.</b> La demo usa la misma base de datos que la oficial: con tu cuenta verías y cambiarías tus datos de verdad.</p>
@@ -55,6 +60,24 @@ footer.ancho{padding-top:26px;padding-bottom:48px;color:var(--gris)}footer p{mar
 <script>
 const OF = { rancho: ['/rancho/', 'version'], instruccion: ['/instruccion/', 'version'], avanzada: ['/senda-web/', 'web'] };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Trae lo último de la portada y de las tres demos sin pasar por lo guardado en el navegador. No toca sesiones, datos ni mapas descargados.
+const nuevo = async u => { const r = await fetch(u, { cache: 'reload' }); if (!r.ok) throw new Error(r.status); return r; };
+async function traeApp(id) {
+  const base = new URL(id + '/', location.href), doc = new DOMParser().parseFromString(await (await nuevo(base)).text(), 'text/html');
+  const u = [...doc.querySelectorAll('script[src],link[rel=stylesheet],link[rel=manifest]')].map(x => new URL(x.getAttribute('src') || x.getAttribute('href'), base)).filter(x => x.origin === location.origin);
+  await Promise.all(u.map(nuevo));
+}
+document.getElementById('act').onclick = async e => {
+  const b = e.currentTarget, msg = document.getElementById('actMsg');
+  b.disabled = true; b.textContent = 'Actualizando…'; msg.textContent = '';
+  try {
+    await Promise.all([nuevo('./'), ...Object.keys(OF).map(traeApp)]);
+    try { for (const g of await navigator.serviceWorker.getRegistrations()) if (new URL(g.scope).pathname.startsWith('/demo/')) await g.update().catch(() => {}); } catch {}
+    try { sessionStorage.setItem('demos.actualizado', '1'); } catch {}
+    location.reload();
+  } catch { b.disabled = false; b.textContent = 'Actualizar las demos'; msg.textContent = navigator.onLine ? 'No se ha podido actualizar. Prueba otra vez en un momento.' : 'Sin conexión. Prueba cuando tengas internet.'; }
+};
+try { if (sessionStorage.getItem('demos.actualizado')) { sessionStorage.removeItem('demos.actualizado'); document.getElementById('actMsg').textContent = 'Listo, tienes lo último a las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + '.'; } } catch {}
 const num = v => String(v).split('.').reduce((a, x) => a * 1000 + (+x || 0), 0);
 (async () => {
   const caja = document.getElementById('apps');
