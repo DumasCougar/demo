@@ -34,6 +34,12 @@ h2{margin:0;font-size:34px;line-height:1;font-weight:700;font-stretch:80%}
 .ext{display:flex;justify-content:space-between;font-size:15px;color:var(--gris);font-variant-numeric:tabular-nums}
 .ext b{color:var(--marino);font-weight:650}
 .app ul{margin:14px 0 0;padding-left:20px}.app li{margin:3px 0}
+details.hecha{margin-top:18px;border:1px solid var(--linea);border-radius:6px;background:#fff}
+.hecha summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 16px;cursor:pointer;list-style:none;font-variant-numeric:tabular-nums}
+.hecha summary::-webkit-details-marker{display:none}
+.hecha summary b{font-weight:650}.hecha summary:after{content:"";width:9px;height:9px;margin:-5px 3px 0 auto;border:solid var(--marino);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.hecha[open] summary:after{margin-top:5px;transform:rotate(225deg)}
+.app .hecha ul{margin:0;padding:12px 16px 14px 36px;border-top:1px solid var(--linea)}
 .nada{margin:12px 0 0;color:var(--gris)}
 .ojo{margin:12px 0 0;color:#9A2F18;font-weight:600}
 .bot{display:flex;gap:8px;margin-top:18px}
@@ -42,7 +48,7 @@ h2{margin:0;font-size:34px;line-height:1;font-weight:700;font-stretch:80%}
 .conf{margin-top:16px;padding:16px 18px;border:2px solid var(--marino);border-radius:6px;background:#fff}.conf p{margin:0}.conf ol{margin:10px 0 0;padding-left:22px}.conf .bot [data-no]{background:transparent}
 .msg{margin:10px 0 0;font-weight:500}.msg:empty{display:none}
 .bot a.p{background:var(--marino);color:#fff}
-a:focus-visible,button:focus-visible{outline:3px solid var(--bronce);outline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--bronce);outline-offset:3px}
 footer.ancho{padding-top:26px;padding-bottom:48px;color:var(--gris)}footer p{margin:0 0 10px;max-width:66ch}footer b{color:var(--marino)}
 @media(max-width:480px){.bot{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.bot:has(>:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 1fr}.bot a,.bot button{padding:6px;font-size:15px}}
 </style>
@@ -62,13 +68,14 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const REPO = { rancho: 'rancho', instruccion: 'instruccion', avanzada: 'senda-web' };
 const marca = a => `${a.partida}-demo.${a.demo}`;
 const oficial = {};   // version.json de cada oficial
+const desplegadas = new Set();   // apps ya publicadas con la lista de cambios abierta
 let abierta = null, espera = null;   // app con la confirmación abierta; app que se está publicando
 const lee = id => fetch(OF[id][0] + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j) oficial[id] = j; }).catch(() => {});
 function estado(cfg, a) {   // { puede, msg, mal }
   const o = oficial[a.id]; if (!a.cambios.length) return { puede: false, msg: '' };
   if (!o) return { puede: false, msg: 'No se ha podido leer la versión oficial. Vuelve a abrir la página.', mal: true };
   const v = o[OF[a.id][1]];
-  if (o.demo === marca(a)) return { puede: false, hecha: true, msg: `Publicada: la oficial es la ${v} y lleva todos estos cambios.` };
+  if (o.demo === marca(a)) return { puede: false, hecha: true, msg: '' };
   if (v !== a.partida) return { puede: false, msg: `La oficial ya va por la ${v}. Hay que poner la demo al día antes de publicar.`, mal: true };
   const n = a.necesita && cfg.apps.find(x => x.id === a.necesita);
   if (n && n.cambios.length && oficial[n.id]?.demo !== marca(n)) return { puede: false, msg: `Actualiza antes ${n.nombre}: comparten archivos.` };
@@ -80,17 +87,19 @@ async function pinta() {
   catch { caja.innerHTML = '<p class="ojo" style="padding:28px 0">No se ha podido cargar la lista. Comprueba la conexión y vuelve a abrir la página.</p>'; return; }
   await Promise.all(cfg.apps.map(a => lee(a.id)));
   if (espera && oficial[espera]?.demo === marca(cfg.apps.find(x => x.id === espera))) espera = abierta = null;
-  caja.innerHTML = cfg.apps.map(a => { const e = estado(cfg, a); return `<section class="app" id="${a.id}">
+  caja.innerHTML = cfg.apps.map(a => { const e = estado(cfg, a), v = oficial[a.id]?.[OF[a.id][1]] || a.partida, lista = `<ul>${a.cambios.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`; return `<section class="app" id="${a.id}">
     <div class="cab"><img src="iconos/${a.id}/icon-192.png" alt=""><div><h2>${esc(a.nombre)}</h2><p>${esc(a.que)}</p></div></div>
+    ${e.hecha ? `<details class="hecha" data-det="${a.id}" ${desplegadas.has(a.id) ? 'open' : ''}><summary><span>Versión <b>${esc(v)}</b></span></summary>${lista}</details>` : `
     <div class="via" aria-hidden="true"><i></i>${a.cambios.map(() => '<i class="c"></i>').join('')}<i class="d"></i></div>
-    <div class="ext"><span>Oficial <b>${esc(oficial[a.id]?.[OF[a.id][1]] || a.partida)}</b></span><span>Demo <b>${esc(a.partida)}-demo.${a.demo}</b></span></div>
-    ${a.cambios.length ? `<ul>${a.cambios.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : '<p class="nada">Sin cambios todavía: igual que la oficial.</p>'}
-    <div class="bot"><a class="p" href="${a.id}/">Abrir demo</a>${a.inventados ? `<a href="${a.id}/?demo">Datos inventados</a>` : ''}<a href="${OF[a.id][0]}">Ver oficial</a><button type="button" data-act="${a.id}" ${e.puede ? '' : 'disabled'}>${e.hecha ? 'Actualizada' : 'Actualizar'}</button></div>
+    <div class="ext"><span>Oficial <b>${esc(v)}</b></span><span>Demo <b>${esc(a.partida)}-demo.${a.demo}</b></span></div>
+    ${a.cambios.length ? lista : '<p class="nada">Sin cambios todavía: igual que la oficial.</p>'}`}
+    <div class="bot"><a class="p" href="${a.id}/">Abrir demo</a>${a.inventados ? `<a href="${a.id}/?demo">Datos inventados</a>` : ''}<a href="${OF[a.id][0]}">Ver oficial</a>${e.hecha ? '' : `<button type="button" data-act="${a.id}" ${e.puede ? '' : 'disabled'}>Actualizar</button>`}</div>
     ${e.msg ? `<p class="${e.mal ? 'ojo' : 'msg'}" role="status">${esc(e.msg)}</p>` : ''}
     ${e.puede && abierta === a.id ? `<div class="conf"><p><b>Pasar estos cambios a ${esc(a.nombre)} oficial.</b> Les llegará a todos los que usan la app.</p>
-      <ol><li>Se abre GitHub. Entra con tu cuenta si te lo pide.</li><li>Pulsa «Run workflow» y luego el botón verde «Run workflow».</li><li>Vuelve aquí: en un par de minutos pondrá «Publicada».</li></ol>
+      <ol><li>Se abre GitHub. Entra con tu cuenta si te lo pide.</li><li>Pulsa «Run workflow» y luego el botón verde «Run workflow».</li><li>Vuelve aquí: en un par de minutos la lista de cambios se recogerá y verás la versión nueva.</li></ol>
       <div class="bot"><a class="p" data-ir="${a.id}" target="_blank" rel="noopener" href="https://github.com/DumasCougar/${REPO[a.id]}/actions/workflows/publicar-demo.yml">Abrir GitHub</a><button type="button" data-no>Cancelar</button></div>
       ${espera === a.id ? '<p class="msg" role="status">Esperando a que se publique…</p>' : ''}</div>` : ''}</section>`; }).join('');
+  caja.querySelectorAll('[data-det]').forEach(d => d.ontoggle = () => desplegadas[d.open ? 'add' : 'delete'](d.dataset.det));
   caja.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { abierta = abierta === b.dataset.act ? null : b.dataset.act; espera = null; pinta(); });
   caja.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { abierta = espera = null; pinta(); });
   caja.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { espera = b.dataset.ir; setTimeout(pinta, 300); });
