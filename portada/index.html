@@ -25,20 +25,15 @@ header p{margin:14px 0 0;max-width:52ch;font-weight:500}
 .cab{display:flex;gap:16px;align-items:center}
 .cab img{width:60px;height:60px;border-radius:14px;flex:none}
 h2{margin:0;font-size:34px;line-height:1;font-weight:700;font-stretch:80%}
+.cab{margin-bottom:18px}
 .cab p{margin:4px 0 0;color:var(--gris)}
-.via{position:relative;display:flex;justify-content:space-between;align-items:center;margin:24px 0 6px;height:18px}
-.via:before{content:"";position:absolute;left:0;right:0;top:7px;height:4px;background:var(--marino);border-radius:2px}
-.via i{position:relative;width:18px;height:18px;border-radius:50%;background:var(--papel);border:4px solid var(--marino)}
-.via i.c{width:10px;height:10px;background:var(--marino);border:0}
-.via i.d{background:var(--senal)}
-.ext{display:flex;justify-content:space-between;font-size:15px;color:var(--gris);font-variant-numeric:tabular-nums}
-.ext b{color:var(--marino);font-weight:650}
-.app ul{margin:14px 0 0;padding-left:20px}.app li{margin:3px 0}
-details.hecha{margin-top:18px;border:1px solid var(--linea);border-radius:6px;background:#fff}
+details.hecha{margin-top:8px;border:1px solid var(--linea);border-radius:6px;background:#fff}
 .hecha summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 16px;cursor:pointer;list-style:none;font-variant-numeric:tabular-nums}
 .hecha summary::-webkit-details-marker{display:none}
 .hecha summary b{font-weight:650}.hecha summary:after{content:"";width:9px;height:9px;margin:-5px 3px 0 auto;border:solid var(--marino);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 .hecha[open] summary:after{margin-top:5px;transform:rotate(225deg)}
+h3{margin:20px 0 0;font-size:18px;font-weight:700;font-stretch:88%}
+.pend{margin:8px 0 0;padding-left:28px}.pend li{margin:5px 0;padding-left:4px}.pend li::marker{font-weight:700;font-variant-numeric:tabular-nums}
 .app .hecha ul{margin:0;padding:12px 16px 14px 36px;border-top:1px solid var(--linea)}
 .nada{margin:12px 0 0;color:var(--gris)}
 .ojo{margin:12px 0 0;color:#9A2F18;font-weight:600}
@@ -68,7 +63,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const REPO = { rancho: 'rancho', instruccion: 'instruccion', avanzada: 'senda-web' };
 const marca = a => `${a.partida}-demo.${a.demo}`;
 const oficial = {};   // version.json de cada oficial
-const desplegadas = new Set();   // apps ya publicadas con la lista de cambios abierta
+const desplegadas = new Set();   // versiones publicadas con la lista de cambios abierta
 let abierta = null, espera = null;   // app con la confirmación abierta; app que se está publicando
 const lee = id => fetch(OF[id][0] + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j) oficial[id] = j; }).catch(() => {});
 function estado(cfg, a) {   // { puede, msg, mal }
@@ -87,16 +82,17 @@ async function pinta() {
   catch { caja.innerHTML = '<p class="ojo" style="padding:28px 0">No se ha podido cargar la lista. Comprueba la conexión y vuelve a abrir la página.</p>'; return; }
   await Promise.all(cfg.apps.map(a => lee(a.id)));
   if (espera && oficial[espera]?.demo === marca(cfg.apps.find(x => x.id === espera))) espera = abierta = null;
-  caja.innerHTML = cfg.apps.map(a => { const e = estado(cfg, a), v = oficial[a.id]?.[OF[a.id][1]] || a.partida, lista = `<ul>${a.cambios.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`; return `<section class="app" id="${a.id}">
+  caja.innerHTML = cfg.apps.map(a => { const e = estado(cfg, a), v = oficial[a.id]?.[OF[a.id][1]] || a.partida, pend = e.hecha ? [] : a.cambios,
+    hist = [...(e.hecha ? [{ version: v, cambios: a.cambios }] : []), ...(a.historial || [])];
+    // recién publicada: ya cuenta como versión
+    return `<section class="app" id="${a.id}">
     <div class="cab"><img src="iconos/${a.id}/icon-192.png" alt=""><div><h2>${esc(a.nombre)}</h2><p>${esc(a.que)}</p></div></div>
-    ${e.hecha ? `<details class="hecha" data-det="${a.id}" ${desplegadas.has(a.id) ? 'open' : ''}><summary><span>Versión <b>${esc(v)}</b></span></summary>${lista}</details>` : `
-    <div class="via" aria-hidden="true"><i></i>${a.cambios.map(() => '<i class="c"></i>').join('')}<i class="d"></i></div>
-    <div class="ext"><span>Oficial <b>${esc(v)}</b></span><span>Demo <b>${esc(a.partida)}-demo.${a.demo}</b></span></div>
-    ${a.cambios.length ? lista : '<p class="nada">Sin cambios todavía: igual que la oficial.</p>'}`}
-    <div class="bot"><a class="p" href="${a.id}/">Abrir demo</a>${a.inventados ? `<a href="${a.id}/?demo">Datos inventados</a>` : ''}<a href="${OF[a.id][0]}">Ver oficial</a>${e.hecha ? '' : `<button type="button" data-act="${a.id}" ${e.puede ? '' : 'disabled'}>Actualizar</button>`}</div>
+    ${hist.map(h => { const k = a.id + ' ' + h.version; return `<details class="hecha" data-det="${esc(k)}" ${desplegadas.has(k) ? 'open' : ''}><summary><span>Versión <b>${esc(h.version)}</b></span></summary><ul>${h.cambios.map(c => `<li>${esc(c)}</li>`).join('')}</ul></details>`; }).join('')}
+    ${pend.length ? `<h3>Próxima actualización</h3><ol class="pend">${pend.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : '<p class="nada">Sin cambios nuevos por ahora.</p>'}
+    <div class="bot"><a class="p" href="${a.id}/">Abrir demo</a>${a.inventados ? `<a href="${a.id}/?demo">Datos inventados</a>` : ''}<a href="${OF[a.id][0]}">Ver oficial</a>${!pend.length ? '' : `<button type="button" data-act="${a.id}" ${e.puede ? '' : 'disabled'}>Actualizar</button>`}</div>
     ${e.msg ? `<p class="${e.mal ? 'ojo' : 'msg'}" role="status">${esc(e.msg)}</p>` : ''}
     ${e.puede && abierta === a.id ? `<div class="conf"><p><b>Pasar estos cambios a ${esc(a.nombre)} oficial.</b> Les llegará a todos los que usan la app.</p>
-      <ol><li>Se abre GitHub. Entra con tu cuenta si te lo pide.</li><li>Pulsa «Run workflow» y luego el botón verde «Run workflow».</li><li>Vuelve aquí: en un par de minutos la lista de cambios se recogerá y verás la versión nueva.</li></ol>
+      <ol><li>Se abre GitHub. Entra con tu cuenta si te lo pide.</li><li>Pulsa «Run workflow» y luego el botón verde «Run workflow».</li><li>Vuelve aquí: en un par de minutos estos cambios pasarán a un desplegable con su número de versión.</li></ol>
       <div class="bot"><a class="p" data-ir="${a.id}" target="_blank" rel="noopener" href="https://github.com/DumasCougar/${REPO[a.id]}/actions/workflows/publicar-demo.yml">Abrir GitHub</a><button type="button" data-no>Cancelar</button></div>
       ${espera === a.id ? '<p class="msg" role="status">Esperando a que se publique…</p>' : ''}</div>` : ''}</section>`; }).join('');
   caja.querySelectorAll('[data-det]').forEach(d => d.ontoggle = () => desplegadas[d.open ? 'add' : 'delete'](d.dataset.det));

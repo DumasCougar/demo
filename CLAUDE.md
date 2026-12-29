@@ -16,4 +16,7 @@ Web: https://dumascougar.github.io/demo/ · Portada y demos de Rancho, Instrucci
 Lo hace Raúl con el botón «Actualizar» de la portada: abre la tarea «Publicar la demo» del repositorio oficial (`.github/workflows/publicar-demo.yml`, generada por `flujo-oficial.py`), que ejecuta `publicar.py`: copia, sube versión, deja la marca `demo` en `version.json` y publica. Tiene modo ensayo. Primero Rancho, porque las otras usan su carpeta `familia/`.
 Si él dice «publica», lanzar esa misma tarea: `gh workflow run publicar-demo.yml -R DumasCougar/<repo>`.
 
-**Antes de cada cambio nuevo**: mirar si la oficial ya lleva la marca de la demo actual (`version.json` → `demo`). Si la lleva, en `demo.json`: `partida` = versión oficial, `demo` = 0, `cambios` = []; poner en `fuente/<app>/` las versiones de la oficial (`app.js`, `sw.js`, `version.json`, `?v=`) y actualizar el dossier PDF de la familia en OneDrive.
+**Antes de cada cambio nuevo**: mirar si la oficial ya lleva la marca de la demo actual (`version.json` → `demo`). Si la lleva, bajar el repositorio oficial y ejecutar `python3 ronda.py <app> <carpeta>`: pasa los cambios a `historial` con su número de versión, pone `fuente/<app>/` al día y deja la demo a cero. Después, actualizar el dossier PDF de la familia en OneDrive si no se hizo al publicar.
+
+## Portada
+Cada app muestra un desplegable cerrado por versión publicada (`historial`, la más nueva arriba) y, debajo, `cambios` como lista numerada «Próxima actualización». Al publicar, la portada pasa sola la lista a un desplegable nuevo. Cada cambio que pida Raúl se añade al final de `cambios`; no borrar nada de `historial`.

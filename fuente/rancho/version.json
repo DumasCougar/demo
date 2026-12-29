@@ -1,1 +1,4 @@
-{ "version": "1.21.2", "notes": "Usuarios: el administrador tiene lo mismo que los demás, con sus botones, más la administración" }
+{
+  "version": "1.22.0",
+  "notes": "Menús mucho más rápidos, foto de una lista escrita a mano, tu avatar con kit de cocina y la despensa más despejada"
+}
