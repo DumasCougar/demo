@@ -351,6 +351,7 @@ $('askForm').addEventListener('submit', async e => {
 
 // ------------------------------------------------------------------ arranque y carga de datos
 async function start() {
+  touchSeen();
   $('login').hidden = true; $('app').hidden = false;
   $('meBtn').textContent = initials(myName());
   const pendingJoin = new URLSearchParams(location.search).get('unirse');
@@ -400,7 +401,10 @@ async function refresh(quiet = true) {
 }
 // Comprobar cambios de los demás cada poco mientras la app está a la vista
 setInterval(() => { const a = document.activeElement; if (document.visibilityState === 'visible' && navigator.onLine && $('sheet').hidden && $('cook').hidden && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value)) refresh(); }, 20000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+// Apunta el último acceso (se ve en Usuarios): al abrir la app y al volver a ella, como mucho una vez cada 10 minutos
+let seenAt = 0;
+function touchSeen() { if (DEMO || !session || !navigator.onLine || Date.now() - seenAt < 6e5) return; seenAt = Date.now(); db.rpc('touch').catch(() => { seenAt = 0; }); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refresh(); touchSeen(); } });
 addEventListener('online', () => refresh());
 
 // Cola de cambios de la lista/despensa hechos sin conexión

@@ -8,8 +8,10 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const initials = s => (String(s || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2) || '?').toUpperCase();
-const ago = t => { if (!t) return 'nunca'; const m = (Date.now() - new Date(t)) / 60000;
-  return m < 2 ? 'ahora' : m < 60 ? `hace ${Math.round(m)} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : new Date(t).toLocaleDateString('es-ES'); };
+// Último acceso, con su hora: «hoy a las 6:18», «ayer a las 21:40», «27/12/2026 a las 9:05»
+const lastIn = t => { if (!t) return 'Último acceso: sin registrar';
+  const d = new Date(t), now = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((day(now) - day(d)) / 864e5);
+  return `Último acceso: ${n <= 0 ? 'hoy' : n === 1 ? 'ayer' : d.toLocaleDateString('es-ES')} a la${d.getHours() % 24 === 1 ? '' : 's'} ${d.toLocaleTimeString('es-ES', { hour: 'numeric', minute: '2-digit' })}`; };
 
 // ---------------------------------------------------------------- sesión (la de la app que lo abre)
 const params = new URLSearchParams(location.hash.slice(1));
@@ -67,6 +69,7 @@ async function share(title, text) {
 // ---------------------------------------------------------------- datos
 let people = [], reqs = [], q = '', showHidden = false, openMore = null, me = null;
 async function load() {
+  await rpc('touch').catch(() => {});   // abrir el panel también es entrar
   const [p, rr, ar] = await Promise.all([
     rpc('admin_people'),
     api('/rest/v1/rancho_requests?select=*&order=created_at.asc').catch(() => []),
@@ -85,7 +88,7 @@ const state = u => u.admin ? ['adm', 'Administrador'] : u.expired ? (u.reviewed 
 function card(u) {
   const [cls, txt] = state(u), ap = appsOf(u), self = u.id === me;
   return `<div class="ucard" data-u="${u.id}">
-    <div class="person" style="border:0;padding:0"><span class="avatar">${esc(initials(u.name || u.email))}</span><span class="grow"><b>${esc(u.name || u.email.split('@')[0])}</b>${self ? '<span class="tag">Tú</span>' : ''}${u.admin ? '<span class="tag adm">Admin</span>' : ''}<br><small class="soft">${esc(u.email)} · ${esc(ago(u.last_seen))}</small></span></div>
+    <div class="person" style="border:0;padding:0"><span class="avatar">${esc(initials(u.name || u.email))}</span><span class="grow"><b>${esc(u.name || u.email.split('@')[0])}</b>${self ? '<span class="tag">Tú</span>' : ''}${u.admin ? '<span class="tag adm">Admin</span>' : ''}<br><small class="soft">${esc(u.email)}<br>${esc(lastIn(u.last_seen))}</small></span></div>
     <div class="uapps">${txt === 'Sin límite' || u.admin ? '<span class="chip ok">Sin límite</span>' : ''}${APPS.map(([k, n]) => `<span class="chip ${ap.includes(k) ? 'ok' : ''}">${ap.includes(k) ? '✓' : '✗'} ${n}</span>`).join('')}</div>
     ${txt === 'Sin límite' || u.admin ? '' : `<div class="uapps"><span class="chip ${cls}">${esc(txt)}</span></div>`}
     ${self ? `<div class="ubtns"><button class="btn sm ghost" data-a="name">Renombrar</button><button class="btn sm ghost" data-a="pass">Contraseña</button><button class="btn sm ghost" data-a="${u.hidden ? 'show' : 'hide'}">${u.hidden ? 'Mostrar' : 'Ocultar'}</button></div>` : `<div class="ubtns">

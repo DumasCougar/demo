@@ -1094,10 +1094,14 @@ if (window.Diana) Diana.init({
   today: () => { const d = D && todayPlan(); return !d ? 'instrucción' : d.kind === 'train' ? VARIANTS[d.variant]?.sub.toLowerCase() || 'instrucción' : (KINDS[d.kind] || KINDS.rest).t.toLowerCase(); },
   onStart: () => { tab = 'hoy'; render(); window.scrollTo(0, 0); },
 });
+// Apunta el último acceso (se ve en Usuarios): al abrir la app y al volver a ella, como mucho una vez cada 10 minutos
+let seenAt = 0;
+function touchSeen() { if (DEMO || !session || !D || !navigator.onLine || Date.now() - seenAt < 6e5) return; seenAt = Date.now(); cloud.rpc('touch').catch(() => { seenAt = 0; }); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') touchSeen(); });
 async function start() {
   $('login').hidden = true; $('app').hidden = false;
   synced = false; D = Object.assign(blank(), store.get(dataKey(), {})); render();
-  await pullCloud(); render(); await pullInbox(); groupsStart();
+  await pullCloud(); render(); touchSeen(); await pullInbox(); groupsStart();
   if (window.TrincheraNovedades && !DEMO) TrincheraNovedades.check({ current: 'instruccion', user: session.user.id,
     has: async () => { const st = await cloud.rpc('apps_status'); return { avanzada: !!st.avanzada, rancho: !!st.rancho, instruccion: true }; },
     open: async app => { const w = window.open('about:blank', '_blank');

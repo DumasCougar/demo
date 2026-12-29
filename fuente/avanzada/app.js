@@ -2094,7 +2094,10 @@ FUENTES
 // ------------------------------------------------------------------ arranque
 if (session) { verifyAccess(); setTimeout(startInstr, 1500); } else showLogin();
 window.addEventListener('online', () => { verifyAccess(); syncRoutes(); syncPoints(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncRoutes(); syncPoints(); } });
+// Apunta el último acceso (se ve en Usuarios): al abrir la app y al volver a ella, como mucho una vez cada 10 minutos
+let seenAt = Date.now();   // al abrir ya lo apunta verifyAccess
+function touchSeen() { if (!session || !navigator.onLine || Date.now() - seenAt < 6e5) return; seenAt = Date.now(); rpc('touch').catch(() => { seenAt = 0; }); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncRoutes(); syncPoints(); touchSeen(); } });
 loadPois(); loadRoutes(); loadPoints();
 drawZones(); checkUnsaved();
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
