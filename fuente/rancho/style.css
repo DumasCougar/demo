@@ -327,3 +327,6 @@ body.no-nav{--navh:0px}
 .hand .item.doubt{background:#FFF4EE}.hand .item.doubt small{color:var(--paprika);font-weight:600}
 .busy{background:color-mix(in srgb,var(--paper) 98.500%,transparent)}
 #balanced,#photoList,#shareList{padding-inline:12px}
+/* mi avatar */
+.avatar{overflow:hidden}.avatar svg{display:block;width:100%;height:100%}
+#meBtn{padding:0;border:0}

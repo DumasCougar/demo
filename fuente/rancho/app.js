@@ -350,10 +350,26 @@ $('askForm').addEventListener('submit', async e => {
 });
 
 // ------------------------------------------------------------------ arranque y carga de datos
+// ---- mi avatar: el dibujo es común a la familia (familia/avatar.js) y va en la cuenta; aquí lleva el kit de cocina
+const avKey = () => 'avatar.' + (session?.user?.id || 'x');
+const myAvatar = () => Avatar.mine(store.get(avKey(), null), session?.user?.id, 'rancho');
+function paintMe() { $('meBtn').innerHTML = myAvatar(); }
+async function loadAvatar() {
+  if (DEMO || !navigator.onLine) return;
+  try { const u = await api('/auth/v1/user'); if (!session || u?.id !== session.user.id) return; store.set(avKey(), Avatar.from(u)); paintMe(); } catch {}
+}
+function avatarSheet() {
+  Avatar.edit({ app: 'rancho', id: session.user.id, state: store.get(avKey(), null), sheet: (t, html) => openSheet(`<h2>${esc(t)}</h2>${html}`), close: closeSheet, toast,
+    save: async st => {
+      const next = DEMO ? st : await Avatar.store(st, 'rancho', () => api('/auth/v1/user'), data => api('/auth/v1/user', { method: 'PUT', body: { data } }));
+      store.set(avKey(), next); paintMe();
+      if (!DEMO) db.rpc('instr_set_avatar', { p_avatar: next.c }).catch(() => {});   // para su unidad de Instrucción, si la tiene
+    } });
+}
 async function start() {
   touchSeen();
   $('login').hidden = true; $('app').hidden = false;
-  $('meBtn').textContent = initials(myName());
+  paintMe(); loadAvatar();
   const pendingJoin = new URLSearchParams(location.search).get('unirse');
   if (pendingJoin) store.set('join', pendingJoin.toUpperCase());
   households = store.get('households.' + session.user.id, []);
@@ -1903,7 +1919,7 @@ function renderRecipes() {
 function householdSheet() {
   const link = location.origin + location.pathname + '?unirse=' + hh.code;
   const b = openSheet(`<h2>${esc(hh.name)}</h2>
-    <label>Quién está</label><div class="box">${members.map(m => `<div class="person"><span class="avatar">${esc(initials(m.name))}</span><span class="grow">${esc(m.name || 'Sin nombre')}${m.user_id === session.user.id ? '<span class="tag">Tú</span>' : ''}</span></div>`).join('')}</div>
+    <label>Quién está</label><div class="box">${members.map(m => `<div class="person"><span class="avatar">${m.user_id === session.user.id ? myAvatar() : esc(initials(m.name))}</span><span class="grow">${esc(m.name || 'Sin nombre')}${m.user_id === session.user.id ? '<span class="tag">Tú</span>' : ''}</span></div>`).join('')}</div>
     <label>Invitar</label><div class="code">${esc(hh.code)}</div>
     <p class="soft" style="font-size:14px">Quien tenga cuenta en Rancho puede entrar con este código o con el enlace.</p>
     <div class="actions">
@@ -1975,6 +1991,7 @@ function accountSheet() {
   TrincheraCuenta.open({
     app: 'rancho', version: APP_VERSION + (DEMO ? ' · DEMO' : ''), name: myName(), email: session?.user?.email, admin: !!me?.admin, trialDays: appsSt?.dias_prueba,
     own: [
+      { icon: '🙂', label: 'Mi avatar', fn: avatarSheet },
       hh && { icon: '🏠', label: 'Mi hogar', fn: householdSheet },
       myMember() && 'diet_mode' in myMember() && instrMeta?.rancho && { icon: '🍽️', label: 'Mi menú', sub: myMember().diet_mode === 'instruccion' ? 'Instrucción' : 'normal', fn: instruccionAsk },
     ],

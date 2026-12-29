@@ -46,7 +46,7 @@ async function fresh() {
 let cloud = {
   login: (email, password) => authFetch('/auth/v1/token?grant_type=password', { email, password }),
   async rpc(fn, args) { await fresh(); return authFetch('/rest/v1/rpc/' + fn, args || {}, 'POST', session.access_token); },
-  async load() { await fresh(); const u = await authFetch('/auth/v1/user', null, 'GET', session.access_token); return { data: u.user_metadata?.instruccion || null, name: u.user_metadata?.name || '' }; },
+  async load() { await fresh(); const u = await authFetch('/auth/v1/user', null, 'GET', session.access_token); return { data: u.user_metadata?.instruccion || null, name: u.user_metadata?.name || '', user: u }; },
   async save(data) { await fresh(); await authFetch('/auth/v1/user', { data: { instruccion: data } }, 'PUT', session.access_token); },
   async inbox() { await fresh(); const u = await authFetch('/auth/v1/user', null, 'GET', session.access_token); return u.user_metadata?.instruccion_inbox || []; },
   async setInbox(a) { await fresh(); await authFetch('/auth/v1/user', { data: { instruccion_inbox: a } }, 'PUT', session.access_token); },
@@ -205,9 +205,23 @@ async function pushCloud() {
   if (ch && idle()) render();
   const du = myDuel(); if (tab === 'grupo' || (du && isKm(du.d))) refreshBoard(); else syncDays();
 }
+// ---- la cara es la misma en Rancho, Avanzada e Instrucción (user_metadata.avatar). avatarT dice qué versión de la común tiene ya este perfil
+function sameAvatar(user) {
+  const a = Avatar.from(user);
+  if (D.avatarPend || (a.t && a.t === D.avatarT && D.avatar !== a.c)) return putAvatar();   // cambiado aquí y sin subir
+  if (a.t && a.t !== D.avatarT) { D.avatar = a.c; D.avatarT = a.t; save(); }                // cambiado en otra app
+}
+async function putAvatar() {
+  if (DEMO || !Avatar.valid(D.avatar)) return;
+  const t = D.avatarT = D.avatarPend || Date.now();
+  try {
+    await Avatar.store({ c: D.avatar, k: {}, t }, 'instruccion', async () => (await cloud.load()).user, async data => { await fresh(); await authFetch('/auth/v1/user', { data }, 'PUT', session.access_token); });
+    if (D.avatarPend === t) { delete D.avatarPend; save(); }
+  } catch {}
+}
 async function pullCloud() {
   let res = { changed: false, push: false };
-  try { const r = await cloud.load(); userName = r.name || userName; res = absorb(r.data); synced = true; } catch {}
+  try { const r = await cloud.load(); userName = r.name || userName; res = absorb(r.data); synced = true; if (r.user) sameAvatar(r.user); } catch {}
   if (res.push) pushCloud();
   return res.changed;
 }
