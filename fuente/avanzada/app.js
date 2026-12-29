@@ -1551,7 +1551,7 @@ function requestSheet(q) {
 const randomPass = () => { const c = 'abcdefghjkmnpqrstuvwxyz23456789'; return [...crypto.getRandomValues(new Uint32Array(10))].map(x => c[x % c.length]).join(''); };
 /** Tras dar acceso: los datos para entrar, listos para mandárselos. */
 function credentialsSheet(q, email, pw) {
-  const txt = `Hola, ${q.name}. Ya tienes acceso a Avanzada.\n\nEntra en ${location.origin + location.pathname}\nUsuario: ${email}\nContraseña: ${pw}\n\nCámbiala al entrar, en Menú → Mi cuenta.`;
+  const txt = `Hola, ${q.name}. Ya tienes acceso a Avanzada.\n\nEntra en ${location.origin + location.pathname}\nUsuario: ${email}\nContraseña: ${pw}\n\nCámbiala al entrar, pulsando tu avatar, arriba a la derecha.`;
   openSheet('Acceso creado', `<p>Mándale sus datos para entrar:</p><textarea id="credT" rows="9" readonly>${esc(txt)}</textarea>`, [
     { label: 'Hecho', fn: adminPanel },
     { label: 'Copiar', keep: true, fn: async () => { try { await navigator.clipboard.writeText(txt); } catch { $('credT').select(); document.execCommand('copy'); } status('Copiado ✓', 2000); } },
@@ -1989,7 +1989,6 @@ $('bSites').addEventListener('click', sitesSheet);
 
 // ------------------------------------------------------------------ menú
 $('bMenu').addEventListener('click', () => listSheet('Avanzada ' + APP_VERSION, [
-  { label: 'Mi cuenta', sub: isAdmin() && requests.length ? nReq(requests.length) : session?.user?.email || '', icon: '◎', color: '#1B3352', fn: accountSheet },
   { label: 'Medir distancias', sub: 'Tocando puntos en el mapa', icon: '📏', color: '#E65100', fn: startMeasure },
   { label: 'Buscar municipio o lugar', sub: 'Los municipios funcionan sin cobertura', icon: '⌕', color: '#1E5AA8', fn: searchMunicipio },
   { label: 'Importar ruta GPX', sub: 'Desde Wikiloc u otra app', icon: '⤒', color: '#1E5AA8', fn: () => $('fileGpx').click() },
