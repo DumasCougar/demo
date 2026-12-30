@@ -1,5 +1,5 @@
 {
-  "version": "1.0.14",
+  "version": "1.0.16",
   "cambios": [
     "Pregunta dónde apuntar: en la compra de Rancho o en una lista nueva",
     "Puesto de mando nuevo, con iconos y la pantalla de cada Centinela a la vista",
@@ -9,6 +9,8 @@
     "Reconoce quién habla: saluda por el nombre y da a cada uno sus mensajes",
     "Entiende más formas de pedir las cosas y usa las listas de Rancho",
     "Abre aplicaciones, pone música en Spotify y maneja el volumen",
-    "Avisa en voz alta de los mensajes y crea eventos con alarma en el calendario"
+    "Avisa en voz alta de los mensajes y crea eventos con alarma en el calendario",
+    "Mando de música en pantalla, brillo automático y recetas por pasos",
+    "Calendario en el Puesto de mando: añadir, cambiar y quitar asuntos"
   ]
 }
