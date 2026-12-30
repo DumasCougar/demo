@@ -51,6 +51,7 @@ footer.ancho{padding-top:26px;padding-bottom:48px;color:var(--gris)}footer p{mar
 <body>
 <header><div class="ancho"><h1>Estilo de vida, demos</h1><p>Aquí se prueban los cambios. «Actualizar» los pasa a la app oficial.</p></div></header>
 <main class="ancho" id="apps"><p class="nada" style="padding:28px 0">Cargando las demos…</p></main>
+<section class="ancho" id="centinela" hidden></section>
 <footer class="ancho">
 <p><b>Entra con un usuario de prueba.</b> La demo usa la misma base de datos que la oficial: con tu cuenta verías y cambiarías tus datos de verdad.</p>
 <p>«Datos inventados» no necesita cuenta: escribe cualquier correo y contraseña. Todo se queda en este navegador.</p>
@@ -100,6 +101,13 @@ async function pinta() {
   caja.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { abierta = espera = null; pinta(); });
   caja.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { espera = b.dataset.ir; setTimeout(pinta, 300); });
 }
+// Centinela no es una demo: es una app de Android con su Puesto de mando en la web
+fetch('centinela/version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => {
+  const s = document.getElementById('centinela'); s.hidden = false;
+  s.innerHTML = `<div class="app"><div class="cab"><img src="centinela/icono-192.png" alt=""><div><h2>Centinela</h2><p>Asistente de voz para casa en un móvil Android</p></div></div>
+    <details class="hecha"><summary><span>Versión <b>${esc(v.version)}</b></span></summary><ul>${v.cambios.map(c => `<li>${esc(c)}</li>`).join('')}</ul></details>
+    <div class="bot"><a class="p" href="centinela/">Puesto de mando</a><a href="https://github.com/DumasCougar/demo/releases/latest/download/Centinela.apk">Descargar para Android</a></div></div>`;
+}).catch(() => {});
 pinta();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pinta(); });   // al volver, versiones al día
 setInterval(() => { if (espera && !document.hidden) pinta(); }, 8000);

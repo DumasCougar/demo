@@ -39,7 +39,35 @@
     return h;
   }
   function elige(h) { hogar = { id: h.id, n: h.name }; pon('hogar', hogar); cola = {}; pon('cola', cola); }
-  async function sal() { const a = ses?.a; ses = null; hogar = null; cola = {}; ['sesion', 'hogar', 'cola'].forEach((k) => pon(k, null)); if (a) fetch(URL_ + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + a } }).catch(() => {}); }
+  /* Enlace por QR: el aparato inventa una llave y enseña un código; quien está en el Puesto de mando lo acepta. No hace falta contraseña. */
+  const azar = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join('');
+  const rpc = (f, cuerpo, libre) => pide('/rest/v1/rpc/centinela_' + f, { metodo: 'POST', cuerpo, libre });
+  let enlace = null;
+  async function pideEnlace(aparato) {
+    if (enlace && enlace.hasta > Date.now()) return enlace;
+    const e = { llave: azar(32), codigo: azar(16), hasta: Date.now() + 12 * 6e4 };
+    await rpc('pide', { p_token: e.llave, p_codigo: e.codigo, p_aparato: aparato }, true);
+    e.url = 'https://dumascougar.github.io/demo/centinela/#enlaza=' + e.codigo; e.marca = marca(e.codigo); enlace = e; return e;
+  }
+  const marca = (c) => c.slice(-4).toUpperCase();
+  /** true si ya lo han aceptado */
+  async function miraEnlace() {
+    if (!enlace) return false;
+    const r = await rpc('lee', { p_token: enlace.llave }, true); if (r.estado !== 'ok') return false;
+    ses = { llave: enlace.llave }; pon('sesion', ses); enlace = null; elige(r.hogar); return true;
+  }
+  const acepta = (codigo) => rpc('enlaza', { p_codigo: codigo, p_household: hogar.id });
+  const quita = (aparato) => rpc('quita', { p_household: hogar.id, p_aparato: aparato }).catch((e) => { if (e.estado !== 404) throw e; });
+  async function conLlave() {
+    const k = Object.keys(cola), van = k.map((x) => [x, JSON.stringify(cola[x])]), de = (t) => van.filter((x) => x[0].startsWith(t + ':')).map((x) => JSON.parse(x[1]));
+    const vale = !k.length || await rpc('sube', { p_token: ses.llave, p_compra: de('c'), p_datos: de('d') }, true);
+    const r = vale ? await rpc('lee', { p_token: ses.llave }, true) : { estado: 'fuera' };
+    if (r.estado !== 'ok') { ses = null; pon('sesion', null); throw new Fallo('Este Centinela ya no está enlazado.', 401); }
+    for (const [x, v] of van) if (JSON.stringify(cola[x]) === v) delete cola[x];
+    pon('cola', cola); if (r.hogar.name !== hogar.n) { hogar.n = r.hogar.name; pon('hogar', hogar); }
+    return { compra: r.compra, datos: r.datos, pendiente: (t) => Object.keys(cola).some((x) => x.startsWith(t + ':')) };
+  }
+  async function sal() { if (ses?.llave) rpc('deja', { p_token: ses.llave }, true).catch(() => {}); const a = ses?.a; ses = null; hogar = null; cola = {}; ['sesion', 'hogar', 'cola'].forEach((k) => pon(k, null)); if (a) fetch(URL_ + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + a } }).catch(() => {}); }
 
   const TABLA = { c: 'rancho_items', d: 'centinela_datos' };
   const NUEVO = { kind: 'shop', name: '', qty: '', section: 'Otros', done: false, deleted: false, source: 'Centinela', updated_by: 'Centinela', list: '', note: '' };
@@ -60,6 +88,7 @@
   /** Manda lo pendiente y trae lo que hay. datos es null si aún no existe la tabla de Centinela. */
   async function sincroniza() {
     if (!ses || !hogar) return null;
+    if (ses.llave) return conLlave();
     await vacia('c');
     const compra = await pide(`/rest/v1/rancho_items?select=*&household_id=eq.${hogar.id}&kind=eq.shop&list=eq.&deleted=is.false&order=updated_at.desc`);
     let datos = null;
@@ -80,5 +109,5 @@
     return { name: x.charAt(0).toUpperCase() + x.slice(1), qty: m ? `${m[1]} ${u || m[2]}` : n ? n[1] : '', section: (REGLAS.find(([, r]) => r.test(llano(x))) || ['Despensa'])[0] };
   }
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  g.Nube = { entra, elige, sal, manda, sincroniza, producto, id, conectada: () => !!(ses && hogar), aMedias: () => !!ses && !hogar, caducada: () => !ses && !!hogar, hogar: () => hogar, correo: () => ses?.correo || '', sinTabla: () => sinTabla, tablas: TABLA };
+  g.Nube = { pideEnlace, miraEnlace, acepta, quita, marca, conQR: () => !!ses?.llave, entra, elige, sal, manda, sincroniza, producto, id, conectada: () => !!(ses && hogar), aMedias: () => !!ses && !hogar, caducada: () => !ses && !!hogar, hogar: () => hogar, correo: () => ses?.correo || '', sinTabla: () => sinTabla, tablas: TABLA };
 })(typeof window !== 'undefined' ? window : globalThis);
