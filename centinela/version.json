@@ -1,10 +1,11 @@
 {
-  "version": "1.0.9",
+  "version": "1.0.11",
   "cambios": [
     "Pregunta dónde apuntar: en la compra de Rancho o en una lista nueva",
     "Puesto de mando nuevo, con iconos y la pantalla de cada Centinela a la vista",
     "Otros móviles se enlazan con un código QR, sin escribir la contraseña",
     "Efectos según el tiempo y la estación, y colores más tenues de noche",
-    "Conversación seguida, varias voces y seis colores"
+    "Conversación seguida, varias voces y seis colores",
+    "Reconoce quién habla: saluda por el nombre y da a cada uno sus mensajes"
   ]
 }
