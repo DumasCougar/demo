@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F7F9FB">
+<meta name="robots" content="noindex">
+<title>Puesto de mando</title>
+<style>
+@font-face{font-family:Saira;font-weight:400;src:url(f/400.woff2)}
+@font-face{font-family:Saira;font-weight:500;src:url(f/500.woff2)}
+@font-face{font-family:Saira;font-weight:600;src:url(f/600.woff2)}
+@font-face{font-family:Saira;font-weight:700;src:url(f/700.woff2)}
+:root{--n:#071230;--y:#FFC93C;--g:#F7F9FB;--s:#46536B;--l:#DDE4EC}
+*{box-sizing:border-box}
+body{margin:0;background:var(--g);color:var(--n);font:400 17px/1.4 Saira,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 20px 110px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-size:36px;line-height:1.1;font-weight:700}h2{margin:10px 0 0;font-size:22px;font-weight:600}
+.s{color:var(--s);font-size:16px}
+.c{border:2px solid var(--n);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.f{display:flex;gap:8px;align-items:center}.e{justify-content:space-between}
+.f>input,.f>select{flex:1;min-width:0}
+button,input,select{font:500 16px Saira,system-ui,sans-serif;color:var(--n);min-height:48px;border:2px solid var(--n);border-radius:6px;background:transparent;padding:0 14px}
+button{font-weight:600;cursor:pointer}button.si,button[aria-pressed=true]{background:var(--n);color:#fff}button.x{border-color:transparent;padding:0 10px;color:var(--s)}
+input,select{width:100%}label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:16px}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:3px}.chips button{white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}li{display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--l);min-height:56px}
+li .t{flex:1;min-width:0;overflow-wrap:anywhere;background:none;border:0;text-align:left;padding:0;font-weight:500;font-size:18px;display:flex;align-items:center;gap:12px}
+li .t i{width:26px;height:26px;flex:none;border:2px solid var(--n);border-radius:6px}li.ya .t{text-decoration:line-through;color:var(--s)}li.ya .t i{background:var(--n)}
+.p{width:12px;height:12px;border-radius:50%;border:2px solid var(--n);flex:none}.p.on{background:var(--y)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--g);border-top:2px solid var(--n);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-top:5px solid transparent;border-radius:0;min-height:60px;padding:0}nav button[aria-pressed=true]{background:none;color:var(--n);border-top-color:var(--y)}
+#av{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--n);color:#fff;border-radius:6px;padding:12px 18px;max-width:90vw}#av:empty{display:none}
+</style>
+</head>
+<body>
+<main id="m"></main>
+<div id="av" role="status"></div>
+<nav id="n" hidden></nav>
+<script src="nube.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let hoja = 'casa', cual = 'compra', compra = [], datos = null, listo = false, hogares = null, avisoT = 0;
+const avisa = (t) => { $('#av').textContent = t; clearTimeout(avisoT); avisoT = setTimeout(() => { $('#av').textContent = ''; }, 3500); };
+const de = (k) => (datos || []).filter((x) => x.kind === k);
+const hora = (t) => new Date(t).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const TEMAS = { claro: 'Claro', negro: 'Negro', azul: 'Azul' };
+const fila = (a, i, t, ya, extra = '') => `<li class="${ya ? 'ya' : ''}"><button class="t" data-a="${a}" data-i="${esc(i)}"><i></i><span>${esc(t)}</span></button>${extra}</li>`;
+const H = {
+  casa() {
+    const ap = de('aparato'), av = de('aviso').sort((a, b) => a.data.cuando - b.data.cuando);
+    return `<div><span class="s">Puesto de mando</span><h1>Casa</h1></div>
+      ${ap.map((x) => { const on = Date.now() - x.data.visto < 6e5; return `<section class="c"><div class="f e"><b style="font-size:21px;font-weight:600">${esc(x.data.n)}</b><span class="f s"><span class="p ${on ? 'on' : ''}"></span>${on ? 'Conectado' : `Visto ${hora(x.data.visto)}`}</span></div><div class="f"><input aria-label="Habitación" id="n-${esc(x.id)}" value="${esc(x.data.n)}" maxlength="30"><button data-a="renombra" data-i="${esc(x.id)}">Guardar</button></div><div class="f">${Object.entries(TEMAS).map(([k, n]) => `<button style="flex:1;padding:0" aria-pressed="${x.data.tema === k}" data-a="tema" data-i="${esc(x.id)}" data-v="${k}">${n}</button>`).join('')}</div><div class="f e"><span class="s">Versión ${esc(x.data.v)}</span><button class="x" data-a="borra" data-i="${esc(x.id)}">Quitar</button></div></section>`; }).join('') || '<p class="s" style="margin:0">Aún no hay ninguno. En Centinela, entra en Ajustes y toca «Conectar con Rancho» con esta misma cuenta. Para añadir otra habitación, haz lo mismo en otro móvil.</p>'}
+      <h2>Cosas pendientes</h2><form class="c" data-f="aviso"><input name="t" placeholder="Llamar al taller" aria-label="Qué recordar" required maxlength="120"><div class="f"><input name="c" type="datetime-local" aria-label="Cuándo" required><button class="si">Añadir</button></div></form>
+      <ul>${av.map((x) => `<li><span class="t">${esc(x.data.texto)}</span><span class="s">${hora(x.data.cuando)}</span><button class="x" data-a="borra" data-i="${esc(x.id)}">Quitar</button></li>`).join('')}</ul>`;
+  },
+  listas() {
+    const l = de('lista').sort((a, b) => (a.id < b.id ? -1 : 1)), o = l.find((x) => x.id === cual); if (!o) cual = 'compra';
+    const chips = `<div class="chips"><button aria-pressed="${!o}" data-a="ver" data-i="compra">Compra de Rancho</button>${l.map((x) => `<button aria-pressed="${x === o}" data-a="ver" data-i="${esc(x.id)}">${esc(x.data.n)}</button>`).join('')}</div>`;
+    const it = o ? (o.data.items || []).map((x) => fila('ticaO', x.i, x.t, x.ya, `<button class="x" data-a="fueraO" data-i="${esc(x.i)}">Quitar</button>`)) : compra.map((x) => fila('ticaC', x.id, x.qty ? `${x.name} (${x.qty})` : x.name, x.done, `<button class="x" data-a="fueraC" data-i="${esc(x.id)}">Quitar</button>`));
+    return `<div><span class="s">Puesto de mando</span><h1>Listas</h1></div>${chips}
+      <form class="f" data-f="cosa"><input name="t" placeholder="${o ? 'Añadir a ' + esc(o.data.n) : 'Añadir a la compra'}" aria-label="Qué añadir" required maxlength="120"><button class="si">Añadir</button></form>
+      <ul>${it.join('') || '<li class="s">Está vacía.</li>'}</ul>
+      ${o ? `<div class="f"><button style="flex:1" data-a="aRancho">Pasar a la compra de Rancho</button><button data-a="borraLista">Borrar lista</button></div>` : ''}
+      <h2>Lista nueva</h2><form class="f" data-f="lista"><input name="t" placeholder="Viaje, regalos, ferretería…" aria-label="Nombre de la lista" required maxlength="40"><button class="si">Crear</button></form>`;
+  },
+  familia() {
+    const p = de('persona'), m = de('mensaje');
+    return `<div><span class="s">Puesto de mando</span><h1>Familia</h1></div>
+      <ul>${p.map((x) => `<li><span class="t">${esc(x.data.n)}</span><button class="x" data-a="borra" data-i="${esc(x.id)}">Quitar</button></li>`).join('') || '<li class="s">Añade a los de casa para poder dejarles mensajes.</li>'}</ul>
+      <form class="f" data-f="persona"><input name="t" placeholder="Nombre" aria-label="Nombre" required maxlength="30"><button class="si">Añadir</button></form>
+      <h2>Dejar un mensaje</h2>${p.length ? `<form class="c" data-f="mensaje"><select name="p" aria-label="Para quién">${p.map((x) => `<option>${esc(x.data.n)}</option>`).join('')}</select><input name="t" placeholder="Que saque la basura" aria-label="Mensaje" required maxlength="300"><button class="si">Enviar a los Centinelas</button></form>` : ''}
+      <h2>Sin leer</h2><ul>${m.map((x) => `<li><span class="t" style="display:block"><b>${esc(x.data.para)}</b><br>${esc(x.data.texto)}</span><button class="x" data-a="borra" data-i="${esc(x.id)}">Quitar</button></li>`).join('') || '<li class="s">No hay mensajes.</li>'}</ul>`;
+  },
+  ajustes: () => `<div><span class="s">Puesto de mando</span><h1>Ajustes</h1></div><section class="c"><b>${esc(Nube.hogar()?.n)}</b><span class="s">${esc(Nube.correo())}</span><button data-a="sal">Cerrar sesión</button></section><p class="s" style="margin:0">Todo esto lo ven las personas que comparten este hogar en Rancho. La clave de Groq no está aquí: se queda en cada Centinela.</p>`,
+};
+function entrada(t = '') {
+  $('#n').hidden = true;
+  $('#m').innerHTML = `<div><span class="s">Centinela</span><h1>Puesto de mando</h1></div>${hogares ? `<h2>¿Qué hogar?</h2>${hogares.map((h, i) => `<button data-a="hogar" data-i="${i}">${esc(h.name)}</button>`).join('')}` : `<form class="c" data-f="entra"><label>Correo de Rancho<input name="c" type="email" autocomplete="username" required value="${esc(Nube.correo())}"></label><label>Contraseña<input name="k" type="password" autocomplete="current-password" required></label><button class="si">Entrar</button></form>`}<p class="s" role="alert" style="margin:0">${esc(t)}</p>`;
+}
+function pinta() {
+  if (!Nube.conectada()) { entrada(); return; }
+  $('#n').hidden = false;
+  $('#n').innerHTML = [['casa', 'Casa'], ['listas', 'Listas'], ['familia', 'Familia'], ['ajustes', 'Ajustes']].map(([k, n]) => `<button aria-pressed="${k === hoja}" data-a="hoja" data-i="${k}">${n}</button>`).join('');
+  $('#m').innerHTML = listo ? (Nube.sinTabla() && hoja !== 'ajustes' ? '<p class="c">Falta crear la tabla de Centinela en Supabase. Mientras tanto solo funciona la compra de Rancho.</p>' : '') + H[hoja]() : '<p class="s">Cargando…</p>';
+}
+let ocupado = false, otra = false;
+async function trae() {
+  if (!Nube.conectada()) return; if (ocupado) { otra = true; return; } ocupado = true;
+  try { const d = await Nube.sincroniza(); if (d) { compra = d.compra.sort((a, b) => a.done - b.done); datos = d.datos || []; listo = true; if (!/INPUT|SELECT/.test(document.activeElement?.tagName) || !document.activeElement.value) pinta(); } }
+  catch (e) { if (!Nube.conectada()) entrada('La sesión ha caducado. Vuelve a entrar.'); else avisa(e.estado ? 'No se ha podido guardar. Se volverá a intentar.' : 'Sin internet. Se enviará cuando vuelva.'); }
+  finally { ocupado = false; if (otra) { otra = false; trae(); } }
+}
+function dato(id, kind, data, deleted) { Nube.manda('d', { id, kind, data, deleted }); datos = (datos || []).filter((x) => x.id !== id); if (!deleted) datos.unshift({ id, kind, data }); pinta(); trae(); }
+function deCompra(x) { Nube.manda('c', x); compra = compra.filter((y) => y.id !== x.id); if (!x.deleted) compra.unshift(x); compra.sort((a, b) => a.done - b.done); }
+const busca = (i) => datos.find((x) => x.id === i), limpio = (t) => { t = t.trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
+const T = {
+  hoja(i) { hoja = i; pinta(); scrollTo(0, 0); }, ver(i) { cual = i; pinta(); }, sal() { Nube.sal(); listo = false; datos = null; pinta(); },
+  async hogar(i) { Nube.elige(hogares[i]); hogares = null; pinta(); trae(); },
+  borra(i) { const x = busca(i); dato(i, x.kind, x.data, true); }, renombra(i) { const n = $('#n-' + CSS.escape(i)).value.trim(); if (n) { dato(i, 'aparato', { ...busca(i).data, n }); avisa('Guardado.'); } },
+  tema(i, v) { dato(i, 'aparato', { ...busca(i).data, tema: v }); avisa('Cambiará en menos de medio minuto.'); },
+  ticaC(i) { const x = compra.find((y) => y.id === i); deCompra({ ...x, done: !x.done }); pinta(); trae(); }, fueraC(i) { deCompra({ ...compra.find((y) => y.id === i), deleted: true }); pinta(); trae(); },
+  ticaO(i) { const l = busca(cual); dato(cual, 'lista', { ...l.data, items: l.data.items.map((x) => x.i === i ? { ...x, ya: !x.ya } : x) }); }, fueraO(i) { const l = busca(cual); dato(cual, 'lista', { ...l.data, items: l.data.items.filter((x) => x.i !== i) }); },
+  aRancho() { const l = busca(cual), v = l.data.items.filter((x) => !x.ya); if (!v.length) { avisa('No queda nada por pasar.'); return; } v.forEach((x) => deCompra({ id: Nube.id(), kind: 'shop', ...Nube.producto(x.t), done: false })); dato(cual, 'lista', { ...l.data, items: l.data.items.filter((x) => x.ya) }); avisa(`${v.length === 1 ? 'Pasada 1 cosa' : `Pasadas ${v.length} cosas`} a Rancho.`); },
+  borraLista() { const l = busca(cual); if (confirm(`¿Borrar la lista ${l.data.n}?`)) { cual = 'compra'; dato(l.id, 'lista', l.data, true); } },
+};
+const F = {
+  async entra(d) { entrada('Entrando…'); try { const h = await Nube.entra(d.c, d.k); if (h.length > 1) { hogares = h; entrada(); } else { pinta(); trae(); } } catch (e) { entrada(e.message); } },
+  aviso(d) { dato(Nube.id(), 'aviso', { texto: limpio(d.t), cuando: +new Date(d.c) }); }, persona(d) { dato(Nube.id(), 'persona', { n: limpio(d.t) }); },
+  mensaje(d) { dato(Nube.id(), 'mensaje', { para: d.p, texto: limpio(d.t), cuando: Date.now() }); avisa('Enviado.'); }, lista(d) { cual = Nube.id(); dato(cual, 'lista', { n: limpio(d.t), items: [] }); },
+  cosa(d) { if (cual === 'compra') { deCompra({ id: Nube.id(), kind: 'shop', ...Nube.producto(d.t), done: false }); pinta(); trae(); } else { const l = busca(cual); dato(cual, 'lista', { ...l.data, items: [{ i: Nube.id(), t: limpio(d.t), ya: false }, ...(l.data.items || [])] }); } setTimeout(() => $('[data-f=cosa] input')?.focus(), 30); },
+};
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) T[b.dataset.a](b.dataset.i, b.dataset.v); });
+document.addEventListener('submit', (e) => { e.preventDefault(); F[e.target.dataset.f](Object.fromEntries(new FormData(e.target))); });
+setInterval(trae, 20000); addEventListener('focus', trae); pinta(); trae();
+</script>
+</body>
+</html>

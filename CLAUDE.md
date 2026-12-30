@@ -20,3 +20,6 @@ Si él dice «publica», lanzar esa misma tarea: `gh workflow run publicar-demo.
 
 ## Portada
 Cada app muestra un desplegable cerrado por versión publicada (`historial`, la más nueva arriba) y, debajo, `cambios` como lista numerada «Próxima actualización». Al publicar, la portada pasa sola la lista a un desplegable nuevo. Cada cambio que pida Raúl se añade al final de `cambios`; no borrar nada de `historial`.
+
+## Centinela
+`centinela/` es el Puesto de mando de Centinela (https://dumascougar.github.io/demo/centinela/). No es una demo: se copia tal cual. El original está en `mando/` del repositorio privado `centinela`; cambiarlo allí y copiarlo aquí.

@@ -49,4 +49,5 @@ for app in cfg['apps']:
 for x in ('index.html', 'manifest.webmanifest'): shutil.copy(P / x, S / x)
 shutil.copytree(P / 'iconos', S / 'iconos')
 shutil.copy(R / 'demo.json', S / 'demo.json')
+shutil.copytree(R / 'centinela', S / 'centinela')   # Puesto de mando de Centinela: va tal cual, no es una demo
 print('Listo:', ', '.join(f"{a['nombre']} {a['partida']}-demo.{a['demo']}" for a in cfg['apps']))
