@@ -106,7 +106,7 @@ fetch('centinela/version.json?t=' + Date.now(), { cache: 'no-store' }).then(r =>
   const s = document.getElementById('centinela'); s.hidden = false;
   s.innerHTML = `<div class="app"><div class="cab"><img src="centinela/icono-192.png" alt=""><div><h2>Centinela</h2><p>Asistente de voz para casa en un móvil Android</p></div></div>
     <details class="hecha"><summary><span>Versión <b>${esc(v.version)}</b></span></summary><ul>${v.cambios.map(c => `<li>${esc(c)}</li>`).join('')}</ul></details>
-    <div class="bot"><a class="p" href="centinela/">Puesto de mando</a><a href="https://github.com/DumasCougar/demo/releases/latest/download/Centinela.apk">Descargar para Android</a></div></div>`;
+    <div class="bot"><a class="p" href="centinela/">Puesto de mando</a></div></div>`;
 }).catch(() => {});
 pinta();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pinta(); });   // al volver, versiones al día
