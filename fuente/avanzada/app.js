@@ -1,7 +1,7 @@
 /* Avanzada · versión web. Mapas IGN y militares, zonas sin conexión, GPX, puntos y grabación. */
 (() => {
 'use strict';
-const APP_VERSION = '1.0.37';
+const APP_VERSION = '1.0.38';
 
 // ------------------------------------------------------------------ utilidades
 const $ = id => document.getElementById(id);
@@ -2000,10 +2000,7 @@ $('bMenu').addEventListener('click', () => listSheet('Avanzada ' + APP_VERSION, 
   { label: 'Exportar mis puntos (GPX)', icon: '⇪', color: '#2F5D46', fn: () => points.length
       ? shareGpx('Mis puntos Avanzada', gpxXml('Mis puntos Avanzada', [], points.map(p => ({ lat: p.lat, lon: p.lon, name: p.title, desc: [(USER_CATS[p.cat] || {}).l, p.note].filter(Boolean).join(' · ') }))))
       : status('No tienes puntos marcados', 2500) },
-  { label: 'Aviso fuera de ruta', sub: `A ${store.get('offRoute', 30)} m de la ruta`, icon: '!', color: '#E65100', fn: offRouteSheet },
-  { label: 'Zonas guardadas y espacio', icon: '▤', color: '#455A64', fn: storageInfo },
   { label: 'Instalar en el móvil', icon: '▣', color: '#455A64', fn: installHelp },
-  { label: 'Ayuda y fuentes de los mapas', sub: 'Avanzada versión ' + APP_VERSION, icon: '?', color: '#455A64', fn: () => alertSheet('Avanzada ' + APP_VERSION, HELP) }
 ]));
 // ------------------------------------------------------------------ vista 3D (vista3d.html, también la usa la app Android)
 function open3d() {
@@ -2087,7 +2084,7 @@ const HELP = `ANTES DE SALIR (con cobertura)
 
 EN RUTA (sin cobertura)
 · «● Grabar» guarda tu recorrido. En la web la pantalla debe seguir encendida (Avanzada la mantiene encendida mientras graba).
-· Si sigues una ruta y te alejas de ella, Avanzada pita y vibra. La distancia se cambia en el menú, en «Aviso fuera de ruta».
+· Si sigues una ruta y te alejas de ella, Avanzada pita y vibra. La distancia se cambia pulsando tu avatar, en «Fuera de ruta».
 · Mantén pulsado el mapa para marcar fuentes, pasos difíciles, aparcamientos…
 · El mapa te sigue y deja más terreno a la vista hacia donde vas. Si lo mueves con el dedo, a los 15 segundos vuelve a ti si sigues en marcha; con el botón de posición vuelve al momento.
 · La tarjeta del GPS dice la precisión: verde, buena (hasta 10 m); naranja, media (hasta 25 m); rojo, mala o sin señal.

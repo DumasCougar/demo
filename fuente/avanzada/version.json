@@ -1,7 +1,7 @@
 {
-  "web": "1.0.37",
+  "web": "1.0.38",
   "android": 35,
   "android_nombre": "1.0.35",
   "apk": "https://github.com/DumasCougar/senda/releases/latest",
-  "novedades": "Tu avatar, arriba a la derecha, con equipo de explorador"
+  "novedades": "«Mi cuenta» se abre solo desde tu avatar, arriba a la derecha. Graba también las carreras de Instrucción"
 }
