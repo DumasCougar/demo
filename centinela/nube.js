@@ -18,7 +18,7 @@
     if (!r.ok) throw new Fallo(j?.error_description || j?.msg || j?.message || `Error ${r.status}`, r.status, j?.code || j?.error_code);
     return j;
   }
-  function guardaSesion(j) { ses = { a: j.access_token, r: j.refresh_token, fin: Date.now() + (j.expires_in || 3600) * 1000, correo: j.user?.email || ses?.correo, id: j.user?.id || ses?.id }; pon('sesion', ses); }
+  function guardaSesion(j) { ses = { a: j.access_token, r: j.refresh_token, fin: Date.now() + (j.expires_in || 3600) * 1000, correo: j.user?.email || ses?.correo, nombre: ses?.nombre, id: j.user?.id || ses?.id }; pon('sesion', ses); }
   async function alDia() {
     if (!ses) throw new Fallo('Sin sesión', 401);
     if (ses.fin - 6e4 > Date.now()) return;
@@ -33,6 +33,7 @@
     catch (e) { throw new Fallo(e.estado === 400 ? 'El correo o la contraseña no son correctos.' : e.estado ? e.message : 'No hay internet.', e.estado); }
     guardaSesion(j);
     const yo = await pide('/rest/v1/rpc/rancho_me', { metodo: 'POST', cuerpo: {} });
+    if (yo?.name) { ses.nombre = yo.name; pon('sesion', ses); }
     const h = yo?.ok ? await pide('/rest/v1/rancho_households?select=id,name&order=created_at.asc') : [];
     if (!h.length) { await sal(); throw new Fallo(yo?.ok ? 'Esa cuenta no tiene ningún hogar en Rancho.' : 'Esa cuenta no tiene acceso a Rancho.'); }
     if (h.length === 1) elige(h[0]);
@@ -117,6 +118,24 @@
     const u = m && { kilo: 'kg', kilos: 'kg', gramo: 'g', gramos: 'g', litro: 'l', litros: 'l' }[m[2].toLowerCase()], x = (m ? m[3] : n ? n[2] : t).trim();
     return { name: x.charAt(0).toUpperCase() + x.slice(1), qty: m ? `${m[1]} ${u || m[2]}` : n ? n[1] : '', section: (REGLAS.find(([, r]) => r.test(llano(x))) || ['Despensa'])[0] };
   }
+  // Icono de cada asunto según lo que dice, y color de cada persona. Los usan Centinela y el Puesto de mando
+  const DIBUJOS = {
+    tarta: 'M4 20h16M5 20v-8h14v8M5 15.500c2 1.500 3 1.500 4.700 0 1.600 1.500 3 1.500 4.600 0 1.700 1.500 2.700 1.500 4.700 0M8.500 12V8.500M12 12V8.500M15.500 12V8.500M8.500 5.500v.01M12 5.500v.01M15.500 5.500v.01', cruz: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z', diente: 'M12 6.500C10 4.500 5 4 5 9c0 3 1.500 4 2 7 .3 2.500 1 4.500 2.300 4.500 1.700 0 1.200-5 2.700-5s1 5 2.700 5c1.300 0 2-2 2.300-4.500.5-3 2-4 2-7 0-5-5-4.500-7-2.500',
+    cole: 'M2.500 9.500 12 5l9.500 4.500L12 14zM6.500 11.500V16c3 2.500 8 2.500 11 0v-4.500M21.500 9.500v5', balon: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17M12 8.500l3.500 2.500-1.300 4H9.800l-1.300-4zM12 3.500v5M15.500 11l4.700-1.500M14.200 15l2.800 4M9.800 15 7 19M8.500 11 3.800 9.500', avion: 'M10.500 13.500 3 11l1.500-1.500 7 .5L16 5c1.200-1.300 3-1.700 3.600-1.100S20 6.500 18.700 7.700L14 12.200l.5 7L13 20.700z', coche: 'M4 16v-4l2-5h12l2 5v4zM4 12h16M6 16v2.500M18 16v2.500M7.500 14h.01M16.500 14h.01',
+    cubiertos: 'M7 3.500v6M4.500 3.500v4a2.500 2.500 0 0 0 5 0v-4M7 10v10.500M17 20.500v-7h-2.500c0-5 .5-8.500 2.500-10z', maletin: 'M3.500 8h17v11.500h-17zM9 8V5h6v3M3.500 13h17M12 12v2', telefono: 'M5 4h4l1.500 4.500L8 10.500c1 2.500 3 4.500 5.500 5.500l2-2.500L20 15v4c0 1-1 1.500-2 1.300C10.500 19 5 13.500 3.700 6 3.500 5 4 4 5 4', pata: 'M12 12c-2.500 0-5 2.500-5 5 0 3 3 2 5 2s5 1 5-2c0-2.500-2.500-5-5-5M6 10.500v.01M9.500 6.500v.01M14.500 6.500v.01M18 10.500v.01',
+    pastilla: 'M5.500 12.500l7-7a4.200 4.200 0 0 1 6 6l-7 7a4.200 4.200 0 0 1-6-6M9 9l6 6', tijeras: 'M6 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M6 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M8 8.500 20 17M8 15.500 20 7', basura: 'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5', fiesta: 'M4 20.500 9 8l7 7zM14 7c0-2 1-3.500 3-3.500M17 11c1.500-1.500 3-1.500 4-1M12.500 4v.01M19.500 6.500v.01M20 15v.01', campana: 'M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4', cine: 'M3.500 6h17v12h-17zM10 9.500v5l4.500-2.500z', cama: 'M3 19V6M3 16h18v3M21 16v-2.500a3.500 3.500 0 0 0-3.500-3.500H11v6M7 13.500a1.800 1.800 0 1 0 0-3.600 1.800 1.800 0 0 0 0 3.600',
+    regalo: 'M4 11h16v9H4zM3 7.500h18V11H3zM12 7.500V20M12 7.500C9 7.500 7 6.500 7 5s3.500-2 5 2.500C13.500 3 17 3.500 17 5s-2 2.500-5 2.500', cesta: 'M3 9h18l-2 11H5zM8 9l3-5.500M16 9l-3-5.500M9.500 13v3.500M14.500 13v3.500', papeles: 'M6 3.500h8l4 4v13H6zM14 3.500v4h4M9 12h6M9 16h6', calendario: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500V8M15.500 3.500V8',
+  };
+  const TIPOS = [['tarta', /cumple|aniversario/], ['diente', /dentista|ortodon|muela|diente|empaste/], ['pata', /veterinari|perr|gat[oa]\b|mascota/], ['pastilla', /pastilla|medicin|antibiotic|jarabe|farmacia|vitamina/], ['coche', /coche|taller|\bitv\b|gasolina|moto\b|parking/], ['cruz', /medic|doctor|hospital|clinica|pediatr|analisis|vacuna|consulta|revision|fisio|oculista|psicolog|ambulatorio|centro de salud|ginecolog|radiografia/], ['tijeras', /peluquer|barber|corte de pelo|depila|unas\b/],
+    ['avion', /viaje|vuelo|avion|aeropuerto|vacacion|tren\b|hotel|excursion/], ['balon', /partido|futbol|entren|gimnasio|gym|padel|tenis|baloncesto|natacion|piscina|carrera|deporte|judo|karate/], ['cole', /cole\b|colegio|examen|instituto|clase|tutoria|deberes|escuela|universidad|graduacion|extraescolar/], ['fiesta', /fiesta|boda|bautizo|comunion|nochevieja|navidad|despedida|concierto/], ['regalo', /regalo|reyes/],
+    ['cubiertos', /cena|comida|comer|almuerzo|desayuno|restaurante|barbacoa|paella/], ['cine', /cine|pelicula|teatro|serie/], ['telefono', /llamar|llamada|telefono/], ['cesta', /compra|super\b|mercado/], ['basura', /basura|reciclaj/], ['papeles', /pagar|banco|recibo|factura|seguro|notario|hacienda|dni|pasaporte|ayuntamiento|papeles|gestor/], ['maletin', /reunion|trabajo|entrevista|oficina|junta|curso/], ['cama', /dormir|siesta/], ['campana', /alarma|despertador|despertar/]];
+  const icono = (t) => { const x = llano(t); return DIBUJOS[(TIPOS.find(([, r]) => r.test(x)) || ['calendario'])[0]]; };
+  const TINTA = [['#2F62B5', '#fff'], ['#FFC93C', '#071230'], ['#1F7A5C', '#fff'], ['#B5442C', '#fff'], ['#6A4A9C', '#fff'], ['#C2487F', '#fff'], ['#2A8FA8', '#fff'], ['#8A5A1E', '#fff']];
+  /** Color de una persona: el que tiene elegido o, si no, el que le toca por orden. Sin persona, gris azulado */
+  function tinta(nombre, personas) {
+    const l = personas.slice().sort((a, b) => String(a.n).localeCompare(String(b.n))), i = l.findIndex((x) => llano(x.n) === llano(nombre || ''));
+    return i < 0 ? ['#BFD4F2', '#071230'] : TINTA[(Number.isInteger(l[i].c) ? l[i].c : i) % TINTA.length];
+  }
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  g.Nube = { creaEnRancho, pideEnlace, miraEnlace, acepta, quita, marca, conQR: () => !!ses?.llave, entra, elige, sal, manda, sincroniza, producto, id, conectada: () => !!(ses && hogar), aMedias: () => !!ses && !hogar, caducada: () => !ses && !!hogar, hogar: () => hogar, correo: () => ses?.correo || '', sinTabla: () => sinTabla, tablas: TABLA };
+  g.Nube = { icono, tinta, TINTA, creaEnRancho, pideEnlace, miraEnlace, acepta, quita, marca, conQR: () => !!ses?.llave, entra, elige, sal, manda, sincroniza, producto, id, conectada: () => !!(ses && hogar), aMedias: () => !!ses && !hogar, caducada: () => !ses && !!hogar, hogar: () => hogar, correo: () => ses?.correo || '', nombre: () => ses?.nombre || '', sinTabla: () => sinTabla, tablas: TABLA };
 })(typeof window !== 'undefined' ? window : globalThis);

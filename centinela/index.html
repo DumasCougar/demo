@@ -44,6 +44,7 @@ ul{list-style:none;margin:0;padding:0}
 .mes button{min-width:0;min-height:50px;flex-direction:column;gap:3px;border-radius:6px;font-size:18px;font-variant-numeric:tabular-nums;border:2px solid transparent}.mes .otro{color:#7A8799}
 .mes span{display:flex;gap:3px;height:6px}.mes i{width:6px;height:6px;border-radius:50%;background:var(--az)}.mes .hoy{background:var(--y);font-weight:700}.mes [aria-pressed=true]{border-color:var(--n)}
 .hor{font-size:20px;font-weight:700;width:58px;flex:none;font-variant-numeric:tabular-nums}.dos{display:grid;grid-template-columns:3fr 2fr;gap:10px}
+.bola{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center}.tin{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}.tin button{min-width:0;min-height:0;width:44px;height:44px;border-radius:50%;border:3px solid var(--g)}.tin [aria-pressed=true]{box-shadow:0 0 0 3px var(--n)}
 /* Cada Centinela se ve como lo que es: su pantalla */
 .casa{display:grid;gap:26px}
 .pan{display:block;width:100%;min-height:0;aspect-ratio:20/9;border-radius:20px;border:9px solid #16181D;padding:0 5%;text-align:left;background:#F7F9FB;color:#071230;container-type:inline-size;overflow:hidden;position:relative}
@@ -127,8 +128,8 @@ const HAB = [['Cocina', 'olla'], ['Salón', 'sofa'], ['Dormitorio', 'cama'], ['B
 const icHab = (n) => elige(n, [['olla', /cocin/], ['sofa', /salon|comedor|estar/], ['cama', /dormi|habitac|cuarto/], ['ducha', /bano|aseo/], ['coche', /garaj|coche/], ['mesa', /despach|oficin|estudi/]], 'movil');
 const icLis = (n) => elige(n, [['maleta', /viaj|maleta|vacacion|playa/], ['regalo', /regal|cumple|navidad|reyes/], ['llave', /ferret|obra|taller|bricol/], ['tienda', /camp|monte|ruta/]], 'lista');
 const icSec = (n) => elige(n, [['bote', /bote|conserva/], ['galleta', /snack|dulce/], ['fruta', /frut|verdur/], ['carne', /carn/], ['pez', /pesc/], ['leche', /lact|huev/], ['pan', /pan/], ['hielo', /congel/], ['vaso', /bebid/], ['sal', /especia|salsa/]], 'bolsa');
-const TINTA = [['#2F62B5', '#fff'], ['#FFC93C', '#071230'], ['#1F7A5C', '#fff'], ['#B5442C', '#fff'], ['#6A4A9C', '#fff'], ['#BFD4F2', '#071230']];
-const cara = (n, c = '', q = 0) => { const l = de('persona').map((x) => x.data.n).sort(), i = l.indexOf(n), [f, t] = TINTA[(i < 0 ? 5 : i) % TINTA.length]; return `<span class="av ${c}" style="background:${f};color:${t}">${esc(String(n).charAt(0).toUpperCase())}${q ? `<i>${q}</i>` : ''}</span>`; };
+const gente = () => de('persona').map((x) => x.data), tinta = (n) => Nube.tinta(n, gente());
+const cara = (n, c = '', q = 0) => { const [f, t] = tinta(n); return `<span class="av ${c}" style="background:${f};color:${t}">${esc(String(n).charAt(0).toUpperCase())}${q ? `<i>${q}</i>` : ''}</span>`; };
 const TEMAS = { claro: ['Claro', '#F7F9FB'], negro: ['Negro', '#000'], azul: ['Azul', '#0D2350'], verde: ['Verde', '#0F3328'], vino: ['Vino', '#3A1024'], arena: ['Arena', '#F3E6CC'] };
 
 let hoja = 'casa', cual = 'compra', compra = [], otras = [], datos = null, listo = false, hogares = null, avisoT = 0, codigo = null;
@@ -140,16 +141,17 @@ const f2 = (d, o) => new Date(d).toLocaleString('es-ES', o), hhmm = (d) => f2(d,
 const dia0 = (d) => new Date(d).setHours(0, 0, 0, 0), vivo = (x) => Date.now() - x.data.visto < 6e5;
 const visto = (t) => !t ? 'Esperando a que se conecte' : dia0(t) === dia0(Date.now()) ? `Visto hoy a las ${hhmm(t)}` : `Visto el ${f2(t, { day: 'numeric', month: 'long' })}`;
 function pantalla(x) {
-  const hoy = new Date(), m = de('mensaje'), a = de('aviso').filter((y) => y.data.cuando > Date.now()).sort((p, q) => p.data.cuando - q.data.cuando), con = new Set(de('aviso').map((y) => dia0(y.data.cuando)));
+  const hoy = new Date(), m = de('mensaje'), a = de('aviso').filter((y) => y.data.cuando > Date.now()).sort((p, q) => p.data.cuando - q.data.cuando), con = new Map(de('aviso').map((y) => [dia0(y.data.cuando), y]));
   const l = new Date(dia0(hoy)); l.setDate(l.getDate() - (l.getDay() + 6) % 7);
-  const cal = Array.from({ length: 28 }, (_, i) => { const d = new Date(l); d.setDate(d.getDate() + i); return `<i class="${+d === dia0(hoy) ? 'h' : con.has(+d) ? 'c' : ''}"><b style="font-weight:inherit">${d.getDate()}</b></i>`; }).join('');
+  const cal = Array.from({ length: 28 }, (_, i) => { const d = new Date(l); d.setDate(d.getDate() + i); return `<i class="${+d === dia0(hoy) ? 'h' : con.has(+d) ? 'c' : ''}" ${con.has(+d) && +d !== dia0(hoy) && con.get(+d).data.de ? `style="background:${tinta(con.get(+d).data.de)[0]};color:${tinta(con.get(+d).data.de)[1]}"` : ''}><b style="font-weight:inherit">${d.getDate()}</b></i>`; }).join('');
   const para = [...new Set(m.map((y) => y.data.para))];
   return `<button class="pan ${esc(x.data.tema || 'claro')} ${vivo(x) ? '' : 'fuera'}" data-s="aparato" data-i="${esc(x.id)}" aria-label="Ajustes de ${esc(x.data.n)}"><span class="fe">${mayus(f2(hoy, { weekday: 'long', day: 'numeric', month: 'long' }))}</span><span class="ho">${hhmm(hoy)}</span><span class="ca">${cal}</span><span class="no">${para.slice(0, 2).map((p) => `<span class="me">${esc(p)}, ${m.filter((y) => y.data.para === p).length}</span>`).join('')}${a[0] ? `<span>${hhmm(a[0].data.cuando)} ${esc(a[0].data.texto)}</span>` : ''}</span></button>`;
 }
 const vacio = (t) => `<p class="s" style="margin:0">${t}</p>`;
 // Un asunto del calendario: se toca para cambiarlo
 const antesDe = (n) => !n ? 'aviso a la hora' : n >= 1440 ? `aviso ${n / 1440 === 1 ? '1 día' : `${n / 1440} días`} antes` : n >= 60 && n % 60 === 0 ? `aviso ${n / 60} h antes` : `aviso ${n} min antes`;
-const asunto = (x, fecha) => `<li class="li"><button class="t" data-s="aviso" data-i="${esc(x.id)}" style="gap:14px">${fecha ? `<span class="dia ${dia0(x.data.cuando) === dia0(Date.now()) ? 'hoy' : ''}"><b>${new Date(x.data.cuando).getDate()}</b>${f2(x.data.cuando, { month: 'short' })}</span>` : `<b class="hor">${hhmm(x.data.cuando)}</b>`}<span style="flex:1;min-width:0">${esc(x.data.texto)}<small>${fecha ? `${mayus(f2(x.data.cuando, { weekday: 'long' }))}, ${hhmm(x.data.cuando)}, ` : ''}${fecha ? antesDe(x.data.antes) : mayus(antesDe(x.data.antes))}</small></span></button><button class="x" data-a="borra" data-i="${esc(x.id)}" aria-label="Quitar ${esc(x.data.texto)}">${I('x')}</button></li>`;
+const asunto = (x, fecha) => `<li class="li"><button class="t" data-s="aviso" data-i="${esc(x.id)}" style="gap:14px">${fecha ? `<span class="dia ${dia0(x.data.cuando) === dia0(Date.now()) ? 'hoy' : ''}"><b>${new Date(x.data.cuando).getDate()}</b>${f2(x.data.cuando, { month: 'short' })}</span>` : `<b class="hor">${hhmm(x.data.cuando)}</b>`}${bola(x)}<span style="flex:1;min-width:0">${esc(x.data.texto)}<small>${fecha ? `${mayus(f2(x.data.cuando, { weekday: 'long' }))}, ${hhmm(x.data.cuando)}${x.data.de ? ', ' : ''}` : ''}${fecha ? '' : `${mayus(antesDe(x.data.antes))}`}${x.data.de ? `${fecha ? '' : ', '}${esc(x.data.de)}` : ''}</small></span></button><button class="x" data-a="borra" data-i="${esc(x.id)}" aria-label="Quitar ${esc(x.data.texto)}">${I('x')}</button></li>`;
+const bola = (x) => { const [f, t] = tinta(x.data.de); return `<span class="bola" style="background:${f};color:${t}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${Nube.icono(x.data.texto)}"/></svg></span>`; };
 let mes = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime(), elegido = dia0(Date.now());
 const H = {
   casa() {
@@ -164,7 +166,7 @@ const H = {
     const m = new Date(mes), ini = new Date(m); ini.setDate(1 - (m.getDay() + 6) % 7); const hoy = dia0(Date.now()), sem = Math.ceil(((m.getDay() + 6) % 7 + new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()) / 7);
     const dias = Array.from({ length: sem * 7 }, (_, i) => { const d = new Date(ini); d.setDate(d.getDate() + i); return d; }), del = por[elegido] || [], luego = av.filter((x) => dia0(x.data.cuando) > Math.max(elegido, hoy - 1) && dia0(x.data.cuando) !== elegido).slice(0, 5);
     return `<div class="e"><button data-a="mes" data-i="-1" aria-label="Mes anterior">${I('izq')}</button><h2>${mayus(f2(m, { month: 'long', year: 'numeric' }))}</h2><button data-a="mes" data-i="1" aria-label="Mes siguiente">${I('der')}</button></div>
-      <div class="mes">${[...'LMXJVSD'].map((x) => `<small>${x}</small>`).join('')}${dias.map((d) => { const n = (por[+d] || []).length; return `<button class="${d.getMonth() !== m.getMonth() ? 'otro ' : ''}${+d === hoy ? 'hoy ' : ''}" aria-pressed="${+d === elegido}" aria-label="${f2(d, { day: 'numeric', month: 'long' })}${n ? `, ${n === 1 ? '1 asunto' : `${n} asuntos`}` : ''}" data-a="diaDe" data-i="${+d}">${d.getDate()}<span>${'<i></i>'.repeat(Math.min(3, n))}</span></button>`; }).join('')}</div>
+      <div class="mes">${[...'LMXJVSD'].map((x) => `<small>${x}</small>`).join('')}${dias.map((d) => { const suyos = por[+d] || [], n = suyos.length; return `<button class="${d.getMonth() !== m.getMonth() ? 'otro ' : ''}${+d === hoy ? 'hoy ' : ''}" aria-pressed="${+d === elegido}" aria-label="${f2(d, { day: 'numeric', month: 'long' })}${n ? `, ${n === 1 ? '1 asunto' : `${n} asuntos`}` : ''}" data-a="diaDe" data-i="${+d}">${d.getDate()}<span>${suyos.slice(0, 3).map((x) => `<i style="background:${x.data.de ? tinta(x.data.de)[0] : 'var(--n)'}"></i>`).join('')}</span></button>`; }).join('')}</div>
       <div class="e" style="margin-top:6px"><h2>${elegido === hoy ? 'Hoy' : mayus(f2(elegido, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2><button class="b am" data-s="aviso">${I('mas')}Añadir</button></div>
       <ul>${del.map((x) => asunto(x)).join('') || vacio('Nada este día.')}</ul>
       ${luego.length ? `<h2 style="margin-top:10px">Después</h2><ul>${luego.map((x) => asunto(x, true)).join('')}</ul>` : ''}`;
@@ -191,6 +193,9 @@ const H = {
   ajustes: () => `<ul><li class="li">${I('casa')}<span class="t">${esc(Nube.hogar()?.n)}<small>Hogar de Rancho</small></span></li><li class="li">${I('gente')}<span class="t">${esc(Nube.correo())}<small>Tu cuenta</small></span></li><li class="li">${I('escudo')}<span class="t">Quién ve esto<small>Las personas de este hogar en Rancho y los Centinelas enlazados.</small></span></li></ul>
     <button class="mas" data-s="nuevo">${I('qr')}<span>Añadir un Centinela<small>Se enlaza con un código QR</small></span></button><button class="b" data-a="sal">${I('salir')}Cerrar sesión</button>`,
 };
+// Quién usa este móvil: lo último que eligió o, la primera vez, el nombre de su cuenta
+const recuerda = (n) => { try { localStorage.setItem('mando.soy', n); } catch {} };
+function soy() { let n = null; try { n = localStorage.getItem('mando.soy'); } catch {} if (n !== null) return n; const y = llano(Nube.nombre() || Nube.correo()); return gente().find((g) => y.includes(llano(g.n)))?.n || ''; }
 const cierra = () => $('#d').close(), titulo = (t) => `<div class="e"><h2>${t}</h2><button type="button" data-a="cierra" aria-label="Cerrar">${I('x')}</button></div>`;
 const abre = (h) => { $('#d').innerHTML = h; if (!$('#d').open) $('#d').showModal(); };
 const habs = (n) => `<div class="hab">${HAB.map(([t, i]) => `<button type="button" data-a="hab" data-i="${t}" aria-pressed="${t === n}">${I(i)}${t}</button>`).join('')}</div>`;
@@ -205,13 +210,13 @@ const S = {
     const z = (n) => String(n).padStart(2, '0'), antes = x ? +x.data.antes || 0 : 30, ops = [[0, 'A la hora'], [10, '10 minutos antes'], [30, 'Media hora antes'], [60, '1 hora antes'], [120, '2 horas antes'], [1440, '1 día antes']]; if (!ops.some(([n]) => n === antes)) ops.push([antes, antesDe(antes).replace('aviso ', '')]);
     abre(`<form data-f="aviso" data-i="${esc(x ? x.id : '')}">${titulo(x ? 'Cambiar asunto' : 'Asunto nuevo')}<label>Qué<input name="t" value="${esc(x ? x.data.texto : '')}" placeholder="Dentista" required maxlength="120" autocomplete="off"></label>
       <div class="dos"><label>Día<input name="d" type="date" value="${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}" required></label><label>Hora<input name="h" type="time" value="${z(d.getHours())}:${z(d.getMinutes())}" required></label></div>
-      <label>Avisar<select name="a">${ops.map(([n, v]) => `<option value="${n}" ${n === antes ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      ${gente().length ? `<label>De quién<select name="q"><option value="">De todos</option>${gente().map((g) => `<option ${g.n === (x ? x.data.de : soy()) ? 'selected' : ''}>${esc(g.n)}</option>`).join('')}</select></label>` : ''}<label>Avisar<select name="a">${ops.map(([n, v]) => `<option value="${n}" ${n === antes ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <div class="e">${x ? `<button type="button" class="b no" data-a="borra" data-i="${esc(x.id)}">${I('papel')}Quitar</button>` : ''}<button class="b si" style="flex:1">${I('ok')}${x ? 'Guardar' : 'Añadir'}</button></div><span class="s" role="alert"></span></form>`);
   },
   lista: () => abre(`<form data-f="lista">${titulo('Lista nueva')}<label>Nombre<input name="t" placeholder="Viaje, regalos, ferretería…" required maxlength="40" autocomplete="off"></label><button class="b si">${I('ok')}Crear</button></form>`),
   borraLista() { const l = busca(cual); abre(`<div>${titulo(`¿Borrar «${esc(l.data.n)}»?`)}<p style="margin:0">Se borrará también en los Centinelas.</p><button class="b no" data-a="borraLista">${I('papel')}Borrar la lista</button></div>`); },
   personaNueva: () => abre(`<form data-f="persona">${titulo('Alguien de casa')}<label>Nombre<input name="t" required maxlength="30" autocomplete="off"></label><button class="b si">${I('ok')}Añadir</button></form>`),
-  persona(i) { const x = busca(i); abre(`<form data-f="mensaje" data-i="${esc(x.data.n)}">${titulo('Mensaje para ' + esc(x.data.n))}<input name="t" placeholder="Que saque la basura" aria-label="Mensaje" required maxlength="300" autocomplete="off"><button class="b si">${I('enviar')}Dejar el mensaje</button><button type="button" class="b" data-a="borra" data-i="${esc(i)}">Quitar a ${esc(x.data.n)} de la familia</button></form>`); },
+  persona(i) { const x = busca(i); abre(`<form data-f="mensaje" data-i="${esc(x.data.n)}">${titulo('Mensaje para ' + esc(x.data.n))}<input name="t" placeholder="Que saque la basura" aria-label="Mensaje" required maxlength="300" autocomplete="off"><button class="b si">${I('enviar')}Dejar el mensaje</button><button type="button" class="b" data-a="borra" data-i="${esc(i)}">Quitar a ${esc(x.data.n)} de la familia</button><div><b style="font-weight:600;font-size:16px">Su color</b><div class="tin">${Nube.TINTA.map(([f], k) => `<button type="button" data-a="color" data-i="${k}" data-p="${esc(i)}" aria-label="Color ${k + 1}" aria-pressed="${tinta(x.data.n)[0] === f}" style="background:${f}"></button>`).join('')}</div></div></form>`); },
 };
 function entrada(t = '') {
   $('#n').hidden = true; $('#tit').textContent = 'Centinela'; $('#sub').textContent = codigo ? 'Entra para enlazar el nuevo Centinela' : 'Puesto de mando';
@@ -239,6 +244,7 @@ const busca = (i) => datos.find((x) => x.id === i), limpio = (t) => mayus(t.trim
 async function dentro() { pinta(); await trae(); if (codigo) S.acepta(); }
 const T = {
   mes(i) { const d = new Date(mes); d.setMonth(d.getMonth() + +i); mes = +d; elegido = d.getMonth() === new Date().getMonth() && d.getFullYear() === new Date().getFullYear() ? dia0(Date.now()) : mes; pinta(); }, diaDe(i) { elegido = +i; const d = new Date(elegido); mes = +new Date(d.getFullYear(), d.getMonth(), 1); pinta(); },
+  color(i, b) { const x = busca(b.dataset.p); b.parentNode.querySelectorAll('button').forEach((y) => y.setAttribute('aria-pressed', y === b)); dato(x.id, 'persona', { ...x.data, c: +i }); },
   cierra, hoja(i) { hoja = i; pinta(); scrollTo(0, 0); }, ver(i) { cual = i; pinta(); }, sal() { Nube.sal(); listo = false; datos = null; compra = []; pinta(); },
   hogar(i) { Nube.elige(hogares[i]); hogares = null; dentro(); },
   borra(i) { const x = busca(i); if ($('#d').open) cierra(); dato(i, x.kind, x.data, true); },
@@ -263,8 +269,8 @@ const F = {
   aviso(d, f) {
     const cuando = +new Date(`${d.d}T${d.h}`), i = f.dataset.i; if (cuando <= Date.now()) { f.querySelector('[role=alert]').textContent = 'Esa hora ya ha pasado. Pon otra.'; return; }
     const antes = cuando - d.a * 6e4 > Date.now() ? +d.a : 0; cierra(); elegido = dia0(cuando); mes = +new Date(new Date(cuando).getFullYear(), new Date(cuando).getMonth(), 1);
-    dato(i || Nube.id(), 'aviso', { texto: limpio(d.t), cuando, ...(antes ? { antes } : {}) }); avisa(i ? 'Guardado.' : `Añadido al ${f2(cuando, { day: 'numeric', month: 'long' })}.`);
-  }, persona(d) { cierra(); dato(Nube.id(), 'persona', { n: limpio(d.t) }); },
+    dato(i || Nube.id(), 'aviso', { texto: limpio(d.t), cuando, ...(antes ? { antes } : {}), ...(d.q ? { de: d.q } : {}) }); if (!i && d.q !== undefined) recuerda(d.q); avisa(i ? 'Guardado.' : `Añadido al ${f2(cuando, { day: 'numeric', month: 'long' })}.`);
+  }, persona(d) { cierra(); const usa = gente().map((g) => tinta(g.n)[0]), l = Nube.TINTA.findIndex(([f]) => !usa.includes(f)); de('persona').forEach((x) => { if (!Number.isInteger(x.data.c)) dato(x.id, 'persona', { ...x.data, c: Nube.TINTA.findIndex(([f]) => f === tinta(x.data.n)[0]) }); }); dato(Nube.id(), 'persona', { n: limpio(d.t), c: l < 0 ? gente().length % Nube.TINTA.length : l }); },
   mensaje(d, f) { const p = f.dataset.i; cierra(); dato(Nube.id(), 'mensaje', { para: p, texto: limpio(d.t), cuando: Date.now() }); avisa(`Mensaje dejado a ${p}.`); }, lista(d) { cual = Nube.id(); cierra(); dato(cual, 'lista', { n: limpio(d.t), items: [] }); },
   cosa(d, f) { f.reset(); if (cual === 'compra' || cual.startsWith('r:')) { deCompra({ id: Nube.id(), kind: 'shop', ...(cual === 'compra' ? Nube.producto(d.t) : { name: limpio(d.t), qty: '', section: 'Otros', list: cual.slice(2) }), done: false }); pinta(); trae(); } else { const l = busca(cual); dato(cual, 'lista', { ...l.data, items: [{ i: Nube.id(), t: limpio(d.t), ya: false }, ...(l.data.items || [])] }); } $('[data-f=cosa] input')?.focus(); },
 };
