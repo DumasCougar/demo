@@ -127,6 +127,49 @@
     const l = personas.slice().sort((a, b) => String(a.n).localeCompare(String(b.n))), i = l.findIndex((x) => llano(x.n) === llano(nombre || ''));
     return i < 0 ? ['#BFD4F2', '#071230'] : TINTA[(Number.isInteger(l[i].c) ? l[i].c : i) % TINTA.length];
   }
+  /* Lo que se repite. rep: 'd' cada día, 's135' esos días de la semana (0 domingo), 'm5' el día 5 de cada mes, 'a0312' cada 12 de marzo */
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  /** La siguiente vez que toca después de «desde», a la misma hora */
+  function prox(cuando, rep, desde = Date.now()) {
+    const c = new Date(cuando), h = [c.getHours(), c.getMinutes()], b = new Date(Math.max(desde, +c - 1)), k = rep[0], z = (a, m, d) => new Date(a, m, Math.min(d, new Date(a, m + 1, 0).getDate()), ...h);
+    for (let i = 0; i < 400; i++) {
+      const d = k === 'm' ? z(b.getFullYear(), b.getMonth() + i, +rep.slice(1)) : k === 'a' ? z(b.getFullYear() + i, +rep.slice(1, 3) - 1, +rep.slice(3)) : new Date(b.getFullYear(), b.getMonth(), b.getDate() + i, ...h);
+      if (+d > desde && +d >= +c && (k !== 's' || rep.includes(String(d.getDay())))) return +d;
+    }
+    return cuando;
+  }
+  /** ¿Cae en ese día? (dia: medianoche) */
+  const cae = (a, dia) => { const c = new Date(a.cuando).setHours(0, 0, 0, 0); return dia === c || (!!a.rep && dia > c && new Date(prox(a.cuando, a.rep, dia - 1)).setHours(0, 0, 0, 0) === dia); };
+  /** Lo de casi todos los días no se marca en el calendario: lo taparía entero */
+  const diario = (a) => a.rep === 'd' || (a.rep?.[0] === 's' && a.rep.length > 5);
+  function cada(rep) {
+    if (!rep) return ''; const k = rep[0], x = rep.slice(1);
+    if (k === 'd') return 'cada día'; if (k === 'm') return `el día ${+x} de cada mes`; if (k === 'a') return `cada ${+x.slice(2)} de ${MES[+x.slice(0, 2) - 1]}`;
+    if (x === '12345') return 'de lunes a viernes'; if (x === '06') return 'los fines de semana';
+    const l = [...x].map(Number).sort((a, b) => (a || 7) - (b || 7)).map((d) => DIAS[d]); return `cada ${l.length < 2 ? l[0] : l.slice(0, -1).join(', ') + ' y ' + l.at(-1)}`;
+  }
+
+  /* Avisos al móvil (Web Push). Van cifrados de Centinela al móvil: Google o Apple solo los reparten.
+     Las claves son del hogar y se guardan con sus datos, en el apartado 'casa'. */
+  const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), de64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const une = (...l) => { const r = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of l) { r.set(x, i); i += x.length; } return r; }, txt = (t) => new TextEncoder().encode(t), P256 = { name: 'ECDSA', namedCurve: 'P-256' }, DH = { name: 'ECDH', namedCurve: 'P-256' };
+  const nuevaClave = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+  async function casaNueva() {
+    const p = await crypto.subtle.generateKey(P256, true, ['sign', 'verify']);
+    return { tipo: 'casa', k: nuevaClave(), pub: b64(await crypto.subtle.exportKey('raw', p.publicKey)), priv: await crypto.subtle.exportKey('jwk', p.privateKey) };
+  }
+  /** Prepara un aviso para un móvil: a dónde va, el permiso firmado y el cuerpo cifrado (RFC 8291 y 8292) */
+  async function sobre(s, mensaje, casa) {
+    const S = crypto.subtle, suya = de64(s.keys.p256dh), secreto = de64(s.keys.auth), par = await S.generateKey(DH, true, ['deriveBits']), mia = new Uint8Array(await S.exportKey('raw', par.publicKey)), sal = crypto.getRandomValues(new Uint8Array(16));
+    const saca = async (ikm, salt, info, n) => new Uint8Array(await S.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, await S.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), n * 8));
+    const comun = new Uint8Array(await S.deriveBits({ name: 'ECDH', public: await S.importKey('raw', suya, DH, false, []) }, par.privateKey, 256));
+    const ikm = await saca(comun, secreto, une(txt('WebPush: info\0'), suya, mia), 32), llave = await saca(ikm, sal, txt('Content-Encoding: aes128gcm\0'), 16), iv = await saca(ikm, sal, txt('Content-Encoding: nonce\0'), 12);
+    const dentro = new Uint8Array(await S.encrypt({ name: 'AES-GCM', iv }, await S.importKey('raw', llave, 'AES-GCM', false, ['encrypt']), une(txt(JSON.stringify(mensaje)), new Uint8Array([2]))));
+    const cuerpo = une(sal, new Uint8Array([0, 0, 16, 0, mia.length]), mia, dentro);
+    const j = `${b64(txt('{"typ":"JWT","alg":"ES256"}'))}.${b64(txt(JSON.stringify({ aud: new URL(s.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://dumascougar.github.io/demo/centinela/' })))}`;
+    const firma = b64(await S.sign({ name: 'ECDSA', hash: 'SHA-256' }, await S.importKey('jwk', casa.priv, P256, false, ['sign']), txt(j)));
+    return { a: s.endpoint, permiso: `vapid t=${j}.${firma}, k=${casa.pub}`, cuerpo: btoa(String.fromCharCode(...cuerpo)) };
+  }
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  g.Nube = { icono, tinta, TINTA, pideEnlace, miraEnlace, acepta, quita, marca, conQR: () => !!ses?.llave, entra, elige, sal, manda, sincroniza, producto, id, conectada: () => !!(ses && hogar), aMedias: () => !!ses && !hogar, caducada: () => !ses && !!hogar, hogar: () => hogar, correo: () => ses?.correo || '', nombre: () => ses?.nombre || '', sinTabla: () => sinTabla, tablas: TABLA };
+  g.Nube = { prox, cae, diario, cada, casaNueva, nuevaClave, sobre, de64, b64, icono, tinta, TINTA, pideEnlace, miraEnlace, acepta, quita, marca, conQR: () => !!ses?.llave, entra, elige, sal, manda, sincroniza, producto, id, conectada: () => !!(ses && hogar), aMedias: () => !!ses && !hogar, caducada: () => !ses && !!hogar, hogar: () => hogar, correo: () => ses?.correo || '', nombre: () => ses?.nombre || '', sinTabla: () => sinTabla, tablas: TABLA };
 })(typeof window !== 'undefined' ? window : globalThis);
