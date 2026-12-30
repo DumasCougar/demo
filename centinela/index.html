@@ -132,7 +132,7 @@ const gente = () => de('persona').map((x) => x.data), tinta = (n) => Nube.tinta(
 const cara = (n, c = '', q = 0) => { const [f, t] = tinta(n); return `<span class="av ${c}" style="background:${f};color:${t}">${esc(String(n).charAt(0).toUpperCase())}${q ? `<i>${q}</i>` : ''}</span>`; };
 const TEMAS = { claro: ['Claro', '#F7F9FB'], negro: ['Negro', '#000'], azul: ['Azul', '#0D2350'], verde: ['Verde', '#0F3328'], vino: ['Vino', '#3A1024'], arena: ['Arena', '#F3E6CC'] };
 
-let hoja = 'casa', cual = 'compra', compra = [], otras = [], datos = null, listo = false, hogares = null, avisoT = 0, codigo = null;
+let hoja = 'casa', cual = 'compra', compra = [], datos = null, listo = false, hogares = null, avisoT = 0, codigo = null;
 { const c = location.hash.match(/^#enlaza=([0-9a-f]{32})$/); if (c) codigo = c[1]; if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
 addEventListener('hashchange', () => { const c = location.hash.match(/^#enlaza=([0-9a-f]{32})$/); if (c) { codigo = c[1]; history.replaceState(null, '', location.pathname); if (Nube.conectada()) S.acepta(); } });
 const avisa = (t) => { $('#av').textContent = t; clearTimeout(avisoT); avisoT = setTimeout(() => { $('#av').textContent = ''; }, 3500); };
@@ -172,16 +172,16 @@ const H = {
       ${luego.length ? `<h2 style="margin-top:10px">Después</h2><ul>${luego.map((x) => asunto(x, true)).join('')}</ul>` : ''}`;
   },
   listas() {
-    const l = de('lista').sort((a, b) => (a.id < b.id ? -1 : 1)), o = l.find((x) => x.id === cual), rn = !o && cual.startsWith('r:') ? otras.find((x) => 'r:' + x.n === cual) : null, com = rn ? rn.items : compra, q = (v, k) => v.filter((x) => !x[k]).length; if (!o && !rn) cual = 'compra';
+    const l = de('lista').sort((a, b) => (a.id < b.id ? -1 : 1)), o = l.find((x) => x.id === cual), com = compra, q = (v, k) => v.filter((x) => !x[k]).length; if (!o) cual = 'compra';
     const fila = (a, i, t, ya, q2) => `<li class="li ${ya ? 'ya' : ''}"><button class="t" data-a="tica${a}" data-i="${esc(i)}" aria-pressed="${!!ya}"><span class="caja">${I('ok')}</span><span>${esc(t)}${q2 ? ` <span class="s">${esc(q2)}</span>` : ''}</span></button><button class="x" data-a="fuera${a}" data-i="${esc(i)}" aria-label="Quitar ${esc(t)}">${I('x')}</button></li>`;
     let cuerpo;
     if (o) cuerpo = `<ul>${(o.data.items || []).map((x) => fila('O', x.i, x.t, x.ya)).join('')}</ul>`;
-    else { const pend = com.filter((x) => !x.done), hechas = com.filter((x) => x.done), sec = [...new Set(pend.map((x) => x.section || 'Otros'))].sort(); cuerpo = sec.map((s) => `<div><h3 class="sec">${I(icSec(s))}${esc(s)}</h3><ul>${pend.filter((x) => (x.section || 'Otros') === s).map((x) => fila('C', x.id, x.name, 0, x.qty)).join('')}</ul></div>`).join('') + (hechas.length ? `<div><h3 class="sec" style="color:var(--s)">${I('ok')}${rn ? 'Hecho' : 'Ya en el carro'}</h3><ul>${hechas.map((x) => fila('C', x.id, x.name, 1, x.qty)).join('')}</ul></div>` : ''); }
+    else { const pend = com.filter((x) => !x.done), hechas = com.filter((x) => x.done), sec = [...new Set(pend.map((x) => x.section || 'Otros'))].sort(); cuerpo = sec.map((s) => `<div><h3 class="sec">${I(icSec(s))}${esc(s)}</h3><ul>${pend.filter((x) => (x.section || 'Otros') === s).map((x) => fila('C', x.id, x.name, 0, x.qty)).join('')}</ul></div>`).join('') + (hechas.length ? `<div><h3 class="sec" style="color:var(--s)">${I('ok')}Ya en el carro</h3><ul>${hechas.map((x) => fila('C', x.id, x.name, 1, x.qty)).join('')}</ul></div>` : ''); }
     const n = o ? (o.data.items || []).length : com.length;
-    return `<div class="lis"><button aria-pressed="${!o && !rn}" data-a="ver" data-i="compra">${I('cesta')}<span>Compra<br><small>${q(compra, 'done')} en Rancho</small></span></button>${otras.map((x) => `<button aria-pressed="${x === rn}" data-a="ver" data-i="r:${esc(x.n)}">${I(icLis(x.n))}<span>${esc(x.n)}<br><small>${q(x.items, 'done')} en Rancho</small></span></button>`).join('')}${l.map((x) => `<button aria-pressed="${x === o}" data-a="ver" data-i="${esc(x.id)}">${I(icLis(x.data.n))}<span>${esc(x.data.n)}<br><small>${cosas(q(x.data.items || [], 'ya'))}</small></span></button>`).join('')}<button data-s="lista" style="border-style:dashed">${I('mas')}<span>Lista nueva</span></button></div>
-      <form class="apu" data-f="cosa"><input name="t" placeholder="Añadir a ${esc(o ? o.data.n : rn ? rn.n : 'la compra')}" aria-label="Qué añadir" required maxlength="120" autocomplete="off"><button class="b si" aria-label="Añadir">${I('mas')}</button></form>
-      ${n ? cuerpo : vacio(o || rn ? 'Está vacía. Añade algo aquí, o díselo a Centinela.' : 'No hay nada que comprar.')}
-      ${o ? `<div class="e" style="margin-top:8px"><button class="b" style="flex:1;padding:0 8px" data-a="aLista">Llevar a Rancho</button><button class="b" style="flex:1;padding:0 8px" data-a="aRancho">Pasar a la compra</button><button class="b no" data-s="borraLista" aria-label="Borrar la lista">${I('papel')}</button></div>` : ''}`;
+    return `<div class="lis"><button aria-pressed="${!o}" data-a="ver" data-i="compra">${I('cesta')}<span>Compra<br><small>${q(compra, 'done')} en Rancho</small></span></button>${l.map((x) => `<button aria-pressed="${x === o}" data-a="ver" data-i="${esc(x.id)}">${I(icLis(x.data.n))}<span>${esc(x.data.n)}<br><small>${cosas(q(x.data.items || [], 'ya'))}</small></span></button>`).join('')}<button data-s="lista" style="border-style:dashed">${I('mas')}<span>Lista nueva</span></button></div>
+      <form class="apu" data-f="cosa"><input name="t" placeholder="Añadir a ${esc(o ? o.data.n : 'la compra')}" aria-label="Qué añadir" required maxlength="120" autocomplete="off"><button class="b si" aria-label="Añadir">${I('mas')}</button></form>
+      ${n ? cuerpo : vacio(o ? 'Está vacía. Añade algo aquí, o díselo a Centinela.' : 'No hay nada que comprar.')}
+      ${o ? `<div class="e" style="margin-top:8px"><button class="b" style="flex:1;padding:0 8px" data-a="aRancho">Pasar a la compra</button><button class="b no" data-s="borraLista" aria-label="Borrar la lista">${I('papel')}</button></div>` : ''}`;
   },
   familia() {
     const p = de('persona').sort((a, b) => a.data.n.localeCompare(b.data.n)), m = de('mensaje').sort((a, b) => b.data.cuando - a.data.cuando);
@@ -233,13 +233,12 @@ function pinta() {
 let ocupado = false, otra = false;
 async function trae() {
   if (!Nube.conectada()) return; if (ocupado) { otra = true; return; } ocupado = true;
-  try { const d = await Nube.sincroniza(); if (d && Nube.conectada()) { if (!otra) { compra = d.compra; otras = d.otras || []; datos = d.datos || []; } listo = true; const a = document.activeElement; if (!(a?.closest('#m') && a.tagName === 'INPUT' && a.value)) { const f = a?.closest('#m [data-f=cosa]') && a.tagName === 'INPUT'; pinta(); if (f) $('[data-f=cosa] input')?.focus(); } } }
+  try { const d = await Nube.sincroniza(); if (d && Nube.conectada()) { if (!otra) { compra = d.compra; datos = d.datos || []; } listo = true; const a = document.activeElement; if (!(a?.closest('#m') && a.tagName === 'INPUT' && a.value)) { const f = a?.closest('#m [data-f=cosa]') && a.tagName === 'INPUT'; pinta(); if (f) $('[data-f=cosa] input')?.focus(); } } }
   catch (e) { if (!Nube.conectada()) entrada('La sesión ha caducado. Vuelve a entrar.'); else avisa(e.estado ? 'No se ha podido guardar. Se volverá a intentar.' : 'Sin internet. Se enviará cuando vuelva.'); }
   finally { ocupado = false; if (otra) { otra = false; trae(); } }
 }
 function dato(id, kind, data, deleted) { Nube.manda('d', { id, kind, data, deleted }); datos = (datos || []).filter((x) => x.id !== id); if (!deleted) datos.unshift({ id, kind, data }); pinta(); trae(); }
-function deCompra(x) { Nube.manda('c', x); const pone = (v, si) => { const r = v.filter((y) => y.id !== x.id); if (si && !x.deleted) r.unshift(x); return r; }; compra = pone(compra, !x.list); otras = otras.map((o) => ({ ...o, items: pone(o.items, x.list === o.n) })); }
-const enRancho = () => [compra, ...otras.map((o) => o.items)].flat();
+function deCompra(x) { Nube.manda('c', x); const pone = (v, si) => { const r = v.filter((y) => y.id !== x.id); if (si && !x.deleted) r.unshift(x); return r; }; compra = pone(compra, true); }
 const busca = (i) => datos.find((x) => x.id === i), limpio = (t) => mayus(t.trim());
 async function dentro() { pinta(); await trae(); if (codigo) S.acepta(); }
 const T = {
@@ -251,15 +250,9 @@ const T = {
   hab(i, b) { const f = b.closest('form'); f.n.value = i; f.querySelectorAll('[data-a=hab]').forEach((y) => y.setAttribute('aria-pressed', y === b)); },
   tema(i, b) { b.closest('.tem').querySelectorAll('button').forEach((y) => y.setAttribute('aria-pressed', y === b)); },
   async quitaAparato(i) { const x = busca(i); try { await Nube.quita(i); } catch (e) { avisa(e.estado ? 'No se ha podido quitar.' : 'Sin internet. Prueba otra vez.'); return; } cierra(); dato(i, 'aparato', x.data, true); avisa(`${x.data.n} ya no está enlazado.`); },
-  ticaC(i) { const x = enRancho().find((y) => y.id === i); deCompra({ ...x, done: !x.done }); pinta(); trae(); }, fueraC(i) { deCompra({ ...enRancho().find((y) => y.id === i), deleted: true }); pinta(); trae(); },
+  ticaC(i) { const x = compra.find((y) => y.id === i); deCompra({ ...x, done: !x.done }); pinta(); trae(); }, fueraC(i) { deCompra({ ...compra.find((y) => y.id === i), deleted: true }); pinta(); trae(); },
   ticaO(i) { const l = busca(cual); dato(cual, 'lista', { ...l.data, items: l.data.items.map((x) => x.i === i ? { ...x, ya: !x.ya } : x) }); }, fueraO(i) { const l = busca(cual); dato(cual, 'lista', { ...l.data, items: l.data.items.filter((x) => x.i !== i) }); },
   aRancho() { const l = busca(cual), v = (l.data.items || []).filter((x) => !x.ya); if (!v.length) { avisa('No queda nada por pasar.'); return; } v.forEach((x) => deCompra({ id: Nube.id(), kind: 'shop', ...Nube.producto(x.t), done: false })); dato(cual, 'lista', { ...l.data, items: l.data.items.filter((x) => x.ya) }); avisa(`${v.length === 1 ? 'Pasada 1 cosa' : `Pasadas ${v.length} cosas`} a la compra de Rancho.`); },
-  async aLista() {
-    const l = busca(cual); try { await Nube.creaEnRancho(l.data.n); } catch (e) { avisa(e.estado ? 'Rancho no me ha dejado crear la lista.' : 'Sin internet. Prueba otra vez.'); return; }
-    if (!otras.some((o) => o.n === l.data.n)) otras.push({ n: l.data.n, items: [] });
-    (l.data.items || []).forEach((x) => deCompra({ id: Nube.id(), kind: 'shop', name: x.t, qty: '', section: 'Otros', done: !!x.ya, list: l.data.n }));
-    cual = 'r:' + l.data.n; dato(l.id, 'lista', l.data, true); avisa(`${l.data.n} ya está en Rancho.`);
-  },
   borraLista() { const l = busca(cual); cual = 'compra'; cierra(); dato(l.id, 'lista', l.data, true); },
 };
 const F = {
