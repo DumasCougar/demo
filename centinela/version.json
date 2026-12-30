@@ -1,11 +1,14 @@
 {
-  "version": "1.0.11",
+  "version": "1.0.14",
   "cambios": [
     "Pregunta dónde apuntar: en la compra de Rancho o en una lista nueva",
     "Puesto de mando nuevo, con iconos y la pantalla de cada Centinela a la vista",
     "Otros móviles se enlazan con un código QR, sin escribir la contraseña",
     "Efectos según el tiempo y la estación, y colores más tenues de noche",
     "Conversación seguida, varias voces y seis colores",
-    "Reconoce quién habla: saluda por el nombre y da a cada uno sus mensajes"
+    "Reconoce quién habla: saluda por el nombre y da a cada uno sus mensajes",
+    "Entiende más formas de pedir las cosas y usa las listas de Rancho",
+    "Abre aplicaciones, pone música en Spotify y maneja el volumen",
+    "Avisa en voz alta de los mensajes y crea eventos con alarma en el calendario"
   ]
 }

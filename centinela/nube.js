@@ -65,7 +65,7 @@
     if (r.estado !== 'ok') { ses = null; pon('sesion', null); throw new Fallo('Este Centinela ya no está enlazado.', 401); }
     for (const [x, v] of van) if (JSON.stringify(cola[x]) === v) delete cola[x];
     pon('cola', cola); if (r.hogar.name !== hogar.n) { hogar.n = r.hogar.name; pon('hogar', hogar); }
-    return { compra: r.compra, datos: r.datos, pendiente: (t) => Object.keys(cola).some((x) => x.startsWith(t + ':')) };
+    return { compra: r.compra, otras: r.listas ? junta(r.listas, r.otras) : null, datos: r.datos, pendiente: (t) => Object.keys(cola).some((x) => x.startsWith(t + ':')) };
   }
   async function sal() { if (ses?.llave) rpc('deja', { p_token: ses.llave }, true).catch(() => {}); const a = ses?.a; ses = null; hogar = null; cola = {}; ['sesion', 'hogar', 'cola'].forEach((k) => pon(k, null)); if (a) fetch(URL_ + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + a } }).catch(() => {}); }
 
@@ -76,6 +76,14 @@
     if (!hogar) return;
     const r = t === 'c' ? Object.fromEntries(['id', ...Object.keys(NUEVO)].map((k) => [k, fila[k] ?? NUEVO[k]])) : { id: fila.id, kind: fila.kind, data: fila.data || {}, deleted: !!fila.deleted };
     cola[`${t}:${r.kind}:${r.id}`] = { ...r, household_id: hogar.id }; pon('cola', cola);
+  }
+  /** Las otras listas de Rancho: [{n, items}] */
+  const junta = (nombres, filas) => (Array.isArray(nombres) ? nombres : []).map((n) => ({ n, items: (filas || []).filter((x) => x.list === n) }));
+  /** Crea en Rancho una lista con ese nombre, si no la hay */
+  async function creaEnRancho(n) {
+    if (ses.llave) { if (await rpc('lista', { p_token: ses.llave, p_nombre: n }, true) !== true) throw new Fallo('No enlazado', 401); return; }
+    const h = await pide(`/rest/v1/rancho_households?select=settings&id=eq.${hogar.id}`), s = h[0]?.settings || {}, l = Array.isArray(s.lists) ? s.lists : [];
+    if (!l.includes(n)) await pide(`/rest/v1/rancho_households?id=eq.${hogar.id}`, { metodo: 'PATCH', cuerpo: { settings: { ...s, lists: [...l, n] } }, prefer: 'return=minimal' });
   }
   let sinTabla = false;
   async function vacia(t) {
@@ -90,11 +98,12 @@
     if (!ses || !hogar) return null;
     if (ses.llave) return conLlave();
     await vacia('c');
-    const compra = await pide(`/rest/v1/rancho_items?select=*&household_id=eq.${hogar.id}&kind=eq.shop&list=eq.&deleted=is.false&order=updated_at.desc`);
+    const [todo, h] = await Promise.all([pide(`/rest/v1/rancho_items?select=*&household_id=eq.${hogar.id}&kind=eq.shop&deleted=is.false&order=updated_at.desc`), pide(`/rest/v1/rancho_households?select=settings&id=eq.${hogar.id}`)]);
+    const compra = todo.filter((x) => !x.list), otras = junta(h[0]?.settings?.lists, todo);
     let datos = null;
     try { await vacia('d'); datos = await pide(`/rest/v1/centinela_datos?select=id,kind,data,updated_at&household_id=eq.${hogar.id}&deleted=is.false&order=updated_at.desc`); sinTabla = false; }
     catch (e) { if (e.estado === 404) sinTabla = true; else throw e; }
-    return { compra, datos, pendiente: (t) => Object.keys(cola).some((x) => x.startsWith(t + ':')) };
+    return { compra, otras, datos, pendiente: (t) => Object.keys(cola).some((x) => x.startsWith(t + ':')) };
   }
   // Como en Rancho, para que cada cosa caiga en su sección
   const REGLAS = [['Comida preparada en bote', /(en|de) bote|en conserva|garbanzos cocidos|lentejas cocidas|fabada|pisto|tomate frito|lata de/], ['Snacks', /patatas fritas|chips|snack|galleta|chocolate|palomitas|frutos secos|almendra|nuez|nueces|cacahuete|pistacho|pipas|aceituna|turron/],
@@ -109,5 +118,5 @@
     return { name: x.charAt(0).toUpperCase() + x.slice(1), qty: m ? `${m[1]} ${u || m[2]}` : n ? n[1] : '', section: (REGLAS.find(([, r]) => r.test(llano(x))) || ['Despensa'])[0] };
   }
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  g.Nube = { pideEnlace, miraEnlace, acepta, quita, marca, conQR: () => !!ses?.llave, entra, elige, sal, manda, sincroniza, producto, id, conectada: () => !!(ses && hogar), aMedias: () => !!ses && !hogar, caducada: () => !ses && !!hogar, hogar: () => hogar, correo: () => ses?.correo || '', sinTabla: () => sinTabla, tablas: TABLA };
+  g.Nube = { creaEnRancho, pideEnlace, miraEnlace, acepta, quita, marca, conQR: () => !!ses?.llave, entra, elige, sal, manda, sincroniza, producto, id, conectada: () => !!(ses && hogar), aMedias: () => !!ses && !hogar, caducada: () => !ses && !!hogar, hogar: () => hogar, correo: () => ses?.correo || '', sinTabla: () => sinTabla, tablas: TABLA };
 })(typeof window !== 'undefined' ? window : globalThis);
