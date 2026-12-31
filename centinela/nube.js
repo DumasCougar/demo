@@ -68,7 +68,7 @@
     pon('cola', cola); if (r.hogar.name !== hogar.n) { hogar.n = r.hogar.name; pon('hogar', hogar); }
     return { compra: r.compra, datos: r.datos, pendiente: (t) => Object.keys(cola).some((x) => x.startsWith(t + ':')) };
   }
-  async function sal() { if (ses?.llave) rpc('deja', { p_token: ses.llave }, true).catch(() => {}); const a = ses?.a; ses = null; hogar = null; cola = {}; ['sesion', 'hogar', 'cola'].forEach((k) => pon(k, null)); if (a) fetch(URL_ + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + a } }).catch(() => {}); }
+  async function sal() { admin = false; if (ses?.llave) rpc('deja', { p_token: ses.llave }, true).catch(() => {}); const a = ses?.a; ses = null; hogar = null; cola = {}; ['sesion', 'hogar', 'cola'].forEach((k) => pon(k, null)); if (a) fetch(URL_ + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + a } }).catch(() => {}); }
 
   const TABLA = { c: 'rancho_items', d: 'centinela_datos' };
   const NUEVO = { kind: 'shop', name: '', qty: '', section: 'Otros', done: false, deleted: false, source: 'Centinela', updated_by: 'Centinela', list: '', note: '' };
@@ -78,6 +78,14 @@
     const r = t === 'c' ? Object.fromEntries(['id', ...Object.keys(NUEVO)].map((k) => [k, fila[k] ?? NUEVO[k]])) : { id: fila.id, kind: fila.kind, data: fila.data || {}, deleted: !!fila.deleted };
     cola[`${t}:${r.kind}:${r.id}`] = { ...r, household_id: hogar.id }; pon('cola', cola);
   }
+  // Administrador: solo lo es quien lo es en la base de datos. Aquí se pregunta y se apunta la llave de este móvil
+  let admin = false;
+  async function miraAdmin(pub) {
+    admin = false; if (!ses || ses.llave || !hogar) return false; const yo = await rpcA('rancho_me', {}); if (!yo?.admin) return false;
+    await rpcA('centinela_apunta', { p_household: hogar.id, p_pub: await pub() }); admin = true; return true;
+  }
+  const rpcA = (f, cuerpo) => pide('/rest/v1/rpc/' + f, { metodo: 'POST', cuerpo });
+  const admins = async () => { try { return (ses?.llave ? await rpc('admins', { p_token: ses.llave }, true) : await rpc('admins', { p_household: hogar.id })) || []; } catch { return []; } };
   let sinTabla = false;
   async function vacia(t) {
     const k = Object.keys(cola).filter((x) => x.startsWith(t + ':')); if (!k.length) return;
@@ -139,7 +147,11 @@
     return cuando;
   }
   /** ¿Cae en ese día? (dia: medianoche) */
-  const cae = (a, dia) => { const c = new Date(a.cuando).setHours(0, 0, 0, 0); return dia === c || (!!a.rep && dia > c && new Date(prox(a.cuando, a.rep, dia - 1)).setHours(0, 0, 0, 0) === dia); };
+  const cae = (a, dia) => { const c = new Date(a.cuando).setHours(0, 0, 0, 0); return dia === c || (!!a.hasta && dia > c && dia <= a.hasta) || (!!a.rep && dia > c && new Date(prox(a.cuando, a.rep, dia - 1)).setHours(0, 0, 0, 0) === dia); };
+  /** Cuándo deja de estar pendiente. Lo que dura varios días (hasta: medianoche del último), al acabar ese día */
+  const fin = (a) => a.hasta ? new Date(a.hasta).setHours(23, 59, 59, 999) : a.cuando;
+  /** «Del lunes 4 al miércoles 6 de enero» */
+  function tramo(a) { const x = new Date(a.cuando), y = new Date(a.hasta), f = (d, m) => d.toLocaleDateString('es-ES', { weekday: 'long' }) + ' ' + d.getDate() + (m ? ' de ' + MES[d.getMonth()] : ''); return `del ${f(x, x.getMonth() !== y.getMonth())} al ${f(y, true)}`; }
   /** Lo de casi todos los días no se marca en el calendario: lo taparía entero */
   const diario = (a) => a.rep === 'd' || (a.rep?.[0] === 's' && a.rep.length > 5);
   function cada(rep) {
@@ -171,5 +183,5 @@
     return { a: s.endpoint, permiso: `vapid t=${j}.${firma}, k=${casa.pub}`, cuerpo: btoa(String.fromCharCode(...cuerpo)) };
   }
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  g.Nube = { prox, cae, diario, cada, casaNueva, nuevaClave, sobre, de64, b64, icono, tinta, TINTA, pideEnlace, miraEnlace, acepta, quita, marca, conQR: () => !!ses?.llave, entra, elige, sal, manda, sincroniza, producto, id, conectada: () => !!(ses && hogar), aMedias: () => !!ses && !hogar, caducada: () => !ses && !!hogar, hogar: () => hogar, correo: () => ses?.correo || '', nombre: () => ses?.nombre || '', sinTabla: () => sinTabla, tablas: TABLA };
+  g.Nube = { DIRECTO: `${URL_.replace('https', 'wss')}/realtime/v1/websocket?apikey=${CLAVE}&vsn=1.0.0`, miraAdmin, admins, esAdmin: () => admin, prox, cae, fin, tramo, diario, cada, casaNueva, nuevaClave, sobre, de64, b64, icono, tinta, TINTA, pideEnlace, miraEnlace, acepta, quita, marca, conQR: () => !!ses?.llave, entra, elige, sal, manda, sincroniza, producto, id, conectada: () => !!(ses && hogar), aMedias: () => !!ses && !hogar, caducada: () => !ses && !!hogar, hogar: () => hogar, correo: () => ses?.correo || '', nombre: () => ses?.nombre || '', sinTabla: () => sinTabla, tablas: TABLA };
 })(typeof window !== 'undefined' ? window : globalThis);
