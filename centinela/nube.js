@@ -147,7 +147,7 @@
     return cuando;
   }
   /** ¿Cae en ese día? (dia: medianoche) */
-  const cae = (a, dia) => { const c = new Date(a.cuando).setHours(0, 0, 0, 0); return dia === c || (!!a.hasta && dia > c && dia <= a.hasta) || (!!a.rep && dia > c && new Date(prox(a.cuando, a.rep, dia - 1)).setHours(0, 0, 0, 0) === dia); };
+  const cae = (a, dia) => { const e = a.desde || a.cuando, c = new Date(e).setHours(0, 0, 0, 0); return dia === c || (!!a.hasta && dia > c && dia <= a.hasta) || (!!a.rep && dia > c && new Date(prox(e, a.rep, dia - 1)).setHours(0, 0, 0, 0) === dia); };
   /** Líneas del calendario: solo lo que dura varios días. dias: medianoches seguidas empezando en lunes. Devuelve, por día, hasta «max» líneas {a, fila, ini, fin}.
       Cada asunto va siempre a la misma altura, para que la línea salga continua */
   function lineas(avisos, dias, max = 2) {
