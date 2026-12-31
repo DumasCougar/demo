@@ -59,6 +59,7 @@ class Props:
                 s.box((0,y-2.0,c[2]),(2.5,3.0,1.7),'tela',.45); s.box((0,y-2.4,c[2]+.95),(1.8,1.5,.5),'oro',.2)
                 for q in 'LR': s.cyl((W[q][0]*.75,y+.15,c[2]),(W[q][0]*.75,y-.7,c[2]),.1,'tela')
                 s.cyl((-.75,y+.15,c[2]),(.75,y+.15,c[2]),.13,'tela')
+            if n=='bandamanos': s.cyl(W['L']+[0,0,.0],W['R'],.12,'goma')
             if n=='banda':
                 s.cyl((0,0,10.5),(0,14,10.5),.2,'hier'); s.box((0,.12,10.5),(3.6,.24,3.6),'hier')
                 for q in 'LR': w=W[q]; s.cyl((w[0],w[1],w[2]+.75),(0,12.2,10.3),.09,'goma'); s.cyl((w[0],w[1]-.55,w[2]+.8),(w[0],w[1]+.55,w[2]+.8),.17,'hier')
@@ -100,10 +101,11 @@ if __name__=='__main__':
 
     else:
         a,b=[int(x) for x in sys.argv[2].split('/')]
+        if len(sys.argv)>3: names=sys.argv[3].split('|')   # solo estas
         e=Escena(400,300,8); e.sc.cycles.denoising_quality='FAST'; e.sc.cycles.denoising_prefilter='NONE'; pr=Props(e); os.makedirs('final',exist_ok=True)
         for n in names[a::b]:
             ex=poses.X[n]; t=time.time(); ex,av=prep(e,n,range(ex['n'])); mat_=esterilla(av,ex); e.camera(ex['az'],ex['el'],0,0,frame_pts(e,av,ex))
-            dyn=any(k[0] in('mochila','banda') for k in ex['props']); pr.clear(); pr.build(ex,av[0][1],mat_)
+            dyn=any(k[0] in('mochila','banda','bandamanos') for k in ex['props']); pr.clear(); pr.build(ex,av[0][1],mat_)
             for j,(vs,W,_) in enumerate(av):
                 f=f'/home/claude/fig/final/{slug(n)}_{j:02d}.png'
                 if os.path.exists(f): continue

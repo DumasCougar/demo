@@ -8,7 +8,8 @@ O='/home/claude/demo/fuente/instruccion/fig/'; C=6; T={}; tot=0
 yy,xx=np.mgrid[0:300,0:400]; edge=np.clip(np.minimum.reduce([xx/46,(399-xx)/46,(299-yy)/30,yy/30]),0,1); edge=edge*edge*(3-2*edge)
 for n,e in poses.X.items():
     s=slug(n); fr=[f'/home/claude/fig/final/{s}_{j:02d}.png' for j in range(e['n'])]
-    if not all(map(os.path.exists,fr)): print('falta',n); continue
+    if not all(map(os.path.exists,fr)):   # sin fotogramas nuevos: se queda la figura publicada
+        T[n]=[s,e['n'],e['dur'],1 if e['mode']=='cyc' else 0]+([e['hold']] if e.get('hold') else []); os.path.exists(O+s+'.webp') or sys.exit('falta '+n); continue
     R=-(-e['n']//C); H=Image.new('RGBA',(400*C,300*R)); h=Image.new('RGBA',(160*C,120*R))
     for j,f in enumerate(fr):
         a=np.array(Image.open(f)).astype(np.float32); al=a[...,3]/255; rgb=a[...,:3]

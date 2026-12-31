@@ -165,6 +165,120 @@ def tor(k):
     return dict(P=(0,1.3,0),t=-90,yaw=0,roll=0,h=2,hy=50*k,se0=0,lL=dict(u=(150-66*k*0,0),l=(80,0)),lR=dict(u=(150,0),l=(80,0)),tors=k,**two('a',dict(u=(-90,86),l=(-90,88),p=(0,-1,0),hd=(1,0,0),pn=(0,1,0),curl=12)))
 E('Torsión tumbado',tor(0),tor(1),dur=5,n_=14,az=30,el=26)
 E('Relajación final',dict(P=(0,1.2,0),t=-90,c=-90,h=2,**two('a',dict(u=(90,24),l=(90,26),p=(1,-.2,0),hd=(.35,0,1),pn=(0,1,0),curl=25)),**two('l',leg(91,91,38,9))),dict(P=(0,1.2,0),t=-90,c=-87.5,h=1,**two('a',dict(u=(90,24),l=(90,26),p=(1,-.2,0),hd=(.35,0,1),pn=(0,1,0),curl=25)),**two('l',leg(91,91,38,9))),dur=6,n_=6,az=26,el=16)
+# ---------------------------------------------------------------- rotación semanal (31/12/2026)
+E('Silla en la pared',M(ST,P=(0,5.1,-4.2),t=0,**two('l',pf(1.25,0,6)),**two('a',arm(14,60,8))),M(ST,P=(0,5.0,-4.2),t=0,c=1,**two('l',pf(1.25,0,6)),**two('a',arm(14,60,8))),dur=3.4,n_=6,props=[('pared',-6.0)],az=24)
+sumf=two('l',M(pf(3.0,0,38),p=(1,0,.75)))
+chest=lambda y,z:two('a',dict(h=(.4,y,z),p=(1,-.7,0),hd=(-.3,.95,.2),pn=(-.9,-.1,0),curl=20))
+E('Sentadilla sumo',M(ST,P=(0,8.8,0),t=2,**sumf,**chest(12.4,2.5)),M(ST,P=(0,5.5,-1.0),t=20,c=16,h=-6,**sumf,**chest(8.9,2.7)),n_=16,az=52)
+def lunb(s):
+    o='L' if s=='R' else 'R'; q=-1 if s=='R' else 1
+    d=M(ST,P=(0,5.35,-3.4),t=4,**two('a',arm(4,20,12))); d['l'+o]=pf(-q*1.0,0,3); d['l'+s]=M(pt(q*1.0,-7.7,1.75,(0,-.3,1),.62),up=1.0); return d
+E('Zancada atrás',lunb('R'),M(ST),lunb('L'),dur=3.6,n_=26)
+def lunl(q): return M(ST,P=(q*2.9,5.9,-1.6),t=36,c=30,h=-14,**two('l',pf(4.2,0,16)),**chest(9.4,3.0)) if q else M(ST,P=(0,8.35,0),t=3,**two('l',pf(4.2,0,16)),**chest(12.0,2.5))
+def _ll(q):
+    d=lunl(q)
+    if q:
+        for s in 'LR': d['a'+s]=M(d['a'+s],h=(d['a'+s]['h'][0]+q*2.9,)+d['a'+s]['h'][1:])
+    return d
+E('Zancada lateral',_ll(-1),_ll(0),_ll(1),dur=3.8,n_=26,az=66)
+kup=dict(f=(-.95,5.3,3.7),fd=(0,.1,1),fu=(0,1,-.1),toe=0,p=(0,.4,1))
+E('Zancada con rodilla arriba',lunb('R'),M(ST,P=(0,9.4,0),t=0,lL=pf(.8,0,3),lR=kup,aL=arm(30,105,8),aR=arm(-28,20,10)),dur=2.4,n_=18)
+E('Zancada con salto',lun('R'),M(ST,P=(0,10.6,.2),t=2,**two('a',arm(30,80,12)),lL=dict(f=(1.0,2.5,0),fd=(0,-.5,1),fu=(0,1,.5),toe=0,p=(0,0,1)),lR=dict(f=(-1.0,2.5,0),fd=(0,-.5,1),fu=(0,1,.5),toe=0,p=(0,0,1))),lun('L'),dur=2.0,n_=24)
+E('Flexión con manos abiertas',fl(17.0,**two('a',hf(3.5,12.4,p=(1,.2,-.4)))),fl(4.8,**two('a',hf(3.5,12.4,p=(1,.2,-.4)))),az=36,n_=16)
+E('Flexión de rodillas cerrada',rod(33,hf(1.0,8.0,p=(.3,.2,-1))),rod(14,hf(1.0,8.0,p=(.3,.2,-1))),az=32)
+pic=lambda P,t,c,h:dict(P=P,t=t,c=c,h=h,**two('l',pt(1.1,-3.6,1.6,(0,0,1),.8)),**two('a',hf(2.1,6.4,.5,(1,.3,-.6))))
+E('Flexión en pica',pic((0,9.0,.1),142,146,0),pic((0,7.9,1.5),160,168,-22),az=22)
+def toc2(s):
+    d=toc(s); a=d['a'+s]; q=1 if s=='L' else -1; d['a'+s]=M(a,h=(-q*1.2,4.3,13.75),p=(q*.8,-.8,.1),hd=(-q,.45,-.15),pn=(-q*.1,.3,-1)); return d
+def tocw(z=17.8):
+    d=fl(z); d.update(two('a',hf(1.7,12.6))); d.update({k:v for k,v in two('l',pt(1.7,0)).items()}); return d
+E('Flexión con toque de hombro',toc2('R'),tocw(),tocw(5.2),tocw(),toc2('L'),dur=5,n_=34,az=46)
+gk=lambda:gat(90,90,-4,4.85)
+def pat(k):
+    d=gk(); d['lR']=dict(f=(-.95,.65+8.3*k,-4.45+.4*k),fd=(0,-.12+.12*k,-1),fu=(0,-1,.12),toe=0,p=(0,-1,.2-.4*k)); return d
+E('Patada de glúteo',pat(0),pat(1),az=22,n_=16)
+lifR=dict(p=(0,1,-.3),fd=(0,1,.25),fu=(0,.25,-1),toe=0)
+E('Puente marchando',bri(33,lR=M(lifR,f=(-1.2,7.5,3.2))),bri(33),bri(33,lL=M(lifR,f=(1.2,7.5,3.2))),dur=3.4,n_=24,az=24)
+brs=lambda e:M(bri(e),**two('l',heel(1.1,4.7,4.75,1.3)))
+E('Puente con pies en alto',brs(2),brs(40),az=22,props=[('cajon',5.4,4.0)])
+bal=two('l',pf(1.8,0,14))
+E('Balanceo con mochila',M(ST,P=(0,8.2,-2.1),t=62,c=58,h=-26,**bal,**two('a',hold(.6,6.6,.3,(1,0,-.6),(0,-1,-.1),(-1,0,0)))),M(ST,P=(0,9.3,0),t=-1,**bal,**two('a',hold(.6,12.6,4.7,(1,-.4,0),(0,-.1,1),(-1,0,0)))),dur=1.9,n_=16,props=[('mochila',)],az=24)
+def nad(s):
+    d=dict(P=(0,1.5,0),t=93,c=80,h=-12)
+    for q in 'LR':
+        a,l=(112,-91) if q==s else (93,-106); d['a'+q]=arm(a,a,12,8,curl=5); d['l'+q]=leg(l,l,50,5)
+    return d
+E('Nadador',nad('L'),nad('R'),dur=1.6,n_=14,az=24,el=11)
+apr=lambda x,z,hd:two('a',dict(h=(x,13.3,z),p=(.7,-.8,-.3),hd=hd,pn=(0,-1,0),curl=70))
+E('Apertura con banda',M(ST,**apr(.95,4.7,(0,0,1))),M(ST,c=-3,**apr(4.9,.7,(1,0,.15))),dur=2.2,n_=16,props=[('bandamanos',)],az=50)
+def ang(u):
+    f=12+148*(.5-.5*cos(2*pi*u)); sg=94 if f<=90 else -94; ab=f if f<=90 else 180-f
+    return dict(P=(0,1.5,0),t=93,c=77,h=-14,**two('a',dict(u=(sg,ab),l=(sg,ab),p=(0,1,0),curl=5)),**two('l',leg(-92,-92,50,5)))
+E('Ángel boca abajo',ang,mode='cyc',dur=3.4,n_=24,az=30,el=18)
+E('Aguante en la barra',dom(14.2,-1.0),dom(14.0,-1.0),dur=3.4,n_=6,props=[('barra',BAR)],az=30,el=3)
+dsu=lambda y,z:M(dom(y,z),**two('a',dict(h=(1.9,BAR-.45,.05),p=(.25,-1,.7),hd=(0,1,-.1),pn=(0,-.1,-1),curl=72)))
+E('Dominada supina',dsu(10.5,-.5),dsu(14.2,-1.0),dur=2.6,props=[('barra',BAR)],az=30,el=3,n_=16)
+def bic(s):
+    d=dict(P=(0,1.2,0),t=-90,c=-88,h=4)
+    for q in 'LR':
+        e=s and q==s; f=s and q!=s
+        d['a'+q]=arm(254 if e else 180,254 if e else 180,5,4,curl=8); d['l'+q]=leg(101 if f else 172,99 if f else 92,10,3)
+    return d
+E('Bicho muerto',bic('R'),bic(None),bic('L'),dur=4,n_=24,az=24,el=12)
+def paj(s):
+    d=gk()
+    if s:
+        q=1 if s=='L' else -1; o='R' if s=='L' else 'L'
+        d['a'+s]=dict(h=(q*1.5,6.6,9.6),p=(q*.6,-.8,0),hd=(0,.1,1),pn=(-q*.6,-.8,0),curl=6); d['l'+o]=dict(f=(-q*.95,5.3,-8.6),fd=(0,-1,-.25),fu=(0,-.25,1),toe=0,p=(0,-1,0))
+    return d
+E('Pájaro-perro',paj('L'),paj(None),paj('R'),dur=4.4,n_=26,az=22)
+HB=(5.0,-6.2)
+def bici(u):
+    s=sin(2*pi*u); k=lambda q:.5+.5*q
+    L=lambda v:leg(104+48*v,100-36*v,15,3)
+    A=lambda q:dict(h=(q*.95+.25*s,HB[0],HB[1]),p=(q*1,.15,.1),hd=(-q*.75,.35,-.5),pn=(-q*.6,-.3,.6),curl=30)
+    return dict(P=(0,1.3,0),t=-88,c=-60,h=24,tw=26*s,lR=L(k(s)),lL=L(k(-s)),aL=A(1),aR=A(-1))
+E('Bicicleta de abdominales',bici,mode='cyc',dur=2.0,n_=22,az=26,el=10)
+ele=lambda a:dict(P=(0,1.2,0),t=-90,c=-88,h=8,**two('a',dict(h=(1.75,.5,.4),p=(1,.1,0),hd=(-.1,0,1),pn=(0,-1,0),curl=6)),**two('l',leg(a,a,25,1)))
+E('Elevación de piernas',ele(96),ele(172),dur=3,n_=16,az=22)
+nav=lambda t,c,a,l,h:dict(P=(0,1.25,0),t=t,c=c,h=h,**two('a',arm(a,a,7,4,curl=5)),**two('l',leg(l,l,30,2)))
+E('Navaja',nav(-91,-88,262,93,2),nav(-64,-40,112,140,8),dur=2.6,n_=18,az=22)
+# ---- cardio
+def escg(e,H,x1=None,dz=7.2,dy=1.3,r=0,up=1.35):
+    def g(u):
+        s=cos(2*pi*u)*.5+.5; s=s*s*(3-2*s); d=fl(e,h=-14); d['P']=(0,d['P'][1]+.35,d['P'][2]); d.update(two('a',H))
+        if r: d['roll']=r*(1-2*s); d['croll']=0
+        f=lambda x,k:dict(f=(x+(0 if x1 is None else (-np_s(x)*x1-x)*k),1.5+up*sin(pi*k)+dy*k,dz*k),fd=(0,-.94,.35),fu=(0,.35,.94),toe=-45*(1-k),p=(0,-.25,1))
+        d['lR']=f(-.8,s); d['lL']=f(.8,1-s); return d
+    return g
+np_s=lambda v:1 if v>0 else -1
+E('Escaladores inclinados',escg(30,hf(2.1,14.9,5.1),dz=6.0,dy=2.0,up=.2),mode='cyc',dur=1.3,n_=16,props=[('banco',15.1,4.6)],az=24)
+E('Escaladores cruzados',escg(16.5,hf(1.9,12.7),x1=1.5,dz=6.9,r=9),mode='cyc',dur=1.3,n_=18,az=36)
+def oso(u):
+    d=gat(88,88,-10,5.5)
+    def st(ph):  # apoyo hacia atrás, vuelo hacia delante
+        v=(u+ph)%1
+        return (1-2*v/.6,0) if v<.6 else (-1+2*(v-.6)/.4,sin(pi*(v-.6)/.4))
+    for s,q,p1,p2 in(('L',1,0,.5),('R',-1,.5,0)):
+        z,y=st(p1); d['a'+s]=hf(q*1.6,5.1+.9*z,.5+.9*y,(q*.6,.1,-1))
+        z,y=st(p2); d['l'+s]=pt(q*1.0,-3.7+.9*z,1.75+.8*y,(0,-.6,1),.4)
+    return d
+E('Paso del oso',oso,mode='cyc',dur=1.5,n_=22,az=26)
+def box(u):
+    s=sin(2*pi*u); l,r=max(0,s)**.8,max(0,-s)**.8
+    H=lambda q,k:dict(h=(q*(.95-.75*k),13.3+.3*k,2.3+3.7*k),p=(q*(.5+.4*k),-1+.4*k,0),hd=(-q*.1,.75-.75*k,.4+.6*k),pn=(-q*(1-k),-k,-.1),curl=88)
+    return M(ST,P=(0,9.0,.0),t=5,c=8,h=-4,tw=-26*l+26*r-6,lL=pf(1.2,1.7,8),lR=pf(-1.3,-1.8,34),aL=H(1,l),aR=H(-1,r))
+E('Boxeo al aire',box,mode='cyc',dur=1.3,n_=22,az=40)
+def ski(u):
+    d=march(u,1.25,1.2); d['air']=.55*abs(sin(2*pi*u)); return d
+E('Skipping',ski,mode='cyc',dur=.72,n_=18,az=30)
+def pti(q):
+    s,o=('L','R') if q>0 else ('R','L')
+    d=M(ST,P=(q*2.5,7.2,-1.0),t=36,c=32,h=-16); d['l'+s]=M(pf(q*3.0,0,8),up=1.0); d['l'+o]=M(pt(q*4.3,-3.9,2.2,(0,-.2,1),.6),up=1.0)
+    d['a'+o]=arm(48,40,-14,-22); d['a'+s]=arm(-46,-30,22); return d
+E('Patinador',pti(-1),M(ST,P=(0,9.2,-.4),t=22,c=18,h=-8,lL=dict(f=(1.6,2.3,-.6),fd=(0,-.5,1),fu=(0,1,.5),toe=0,p=(.2,0,1)),lR=dict(f=(-1.6,2.3,-.6),fd=(0,-.5,1),fu=(0,1,.5),toe=0,p=(-.2,0,1)),**two('a',arm(10,30,14))),pti(1),dur=2.2,n_=24,az=66)
+E('Saltos en plancha',fl(17.0,**two('a',hf(1.9,12.6)),**{}),dict(fl(17.0,**two('a',hf(1.9,12.6))),**two('l',pt(3.0,0,1.85))),dur=1.1,n_=10,az=-38,el=16)
+E('Rana',fl(17.8,z=-9.0,**two('a',hf(1.4,3.7))),dict(P=(0,4.0,-1.0),t=52,c=54,h=-22,**two('a',hf(1.4,3.7,p=(.4,.2,-1))),**two('l',M(pf(2.15,1.5,16),up=1.0,p=(.55,.2,1)))),dur=1.9,n_=18,az=34)
 # ---------------------------------------------------------------- interpolación
 def mix(a,b,k):
     if isinstance(a,dict): return {q:mix(a[q] if q in a else b[q],b[q] if q in b else a[q],k) for q in {**a,**b}}
