@@ -1,5 +1,5 @@
 {
-  "version": "1.0.38",
+  "version": "1.0.40",
   "cambios": [
     "Pregunta dónde apuntar: en la compra de Rancho o en una lista nueva",
     "Puesto de mando nuevo, con iconos y la pantalla de cada Centinela a la vista",
@@ -24,6 +24,8 @@
     "Calendario: cuadro de color para lo de un día y línea para lo de varios días",
     "El tiempo y la hora de cualquier ciudad, distancias, y búsqueda en internet para lo actual",
     "Si reconoce tu voz y tienes un mensaje, te lo dice y se ofrece a leértelo",
-    "De vez en cuando te dice algo bonito o te recuerda lo que tienes en el calendario"
+    "De vez en cuando te dice algo bonito o te recuerda lo que tienes en el calendario",
+    "Cada asunto del calendario pregunta de quién es, para salir con su color",
+    "En la pantalla principal de Centinela puedes pasar los meses del calendario"
   ]
 }
