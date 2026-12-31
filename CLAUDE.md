@@ -23,3 +23,6 @@ Cada app muestra un desplegable cerrado por versión publicada (`historial`, la 
 
 ## Centinela
 `centinela/` es el Puesto de mando de Centinela (https://dumascougar.github.io/demo/centinela/). No es una demo: se copia tal cual. El original está en `mando/` del repositorio privado `centinela`; cambiarlo allí y copiarlo aquí.
+
+## APK de Instrucción
+`tools/apk-instruccion/` es una app de Android que enseña la web oficial, así que los cambios de la web le llegan solos. Solo hay que volver a compilarla (`compilar.sh`, subiendo `versionCode`) si cambia algo de la propia app de Android. La llave de firma la guarda Raúl («Llave de firma Instruccion.zip»); no subirla nunca a este repositorio, que es público.
