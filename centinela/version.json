@@ -1,5 +1,5 @@
 {
-  "version": "1.0.33",
+  "version": "1.0.35",
   "cambios": [
     "Pregunta dónde apuntar: en la compra de Rancho o en una lista nueva",
     "Puesto de mando nuevo, con iconos y la pantalla de cada Centinela a la vista",
@@ -19,6 +19,7 @@
     "Escucha antes al decir «Centinela» y se confunde menos con otras palabras",
     "Calendario: viajes y otras cosas de varios días, y varias cosas a la misma hora",
     "Mensajes para toda la familia",
-    "Contesta con humor si le preguntan por ella, y el Puesto de mando enseña su versión"
+    "Contesta con humor si le preguntan por ella, y el Puesto de mando enseña su versión",
+    "Las llamadas funcionan aunque la red no deje conectar los móviles directamente"
   ]
 }

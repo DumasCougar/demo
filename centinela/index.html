@@ -42,7 +42,7 @@ label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:16px}
 ul{list-style:none;margin:0;padding:0}
 .mes{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.mes small{font-size:15px;font-weight:600;color:var(--s);padding-bottom:4px}
 .mes button{min-width:0;min-height:50px;flex-direction:column;gap:3px;border-radius:6px;font-size:18px;font-variant-numeric:tabular-nums;border:2px solid transparent}.mes .otro{color:#7A8799}
-.mes span{display:flex;gap:3px;height:6px}.mes i{width:6px;height:6px;border-radius:50%;background:var(--az)}.mes i.tira{width:20px;border-radius:3px}.mes .hoy{background:var(--y);font-weight:700}.mes [aria-pressed=true]{border-color:var(--n)}
+.mes button{position:relative;justify-content:flex-start;padding-top:4px;line-height:1.35}.mes i{position:absolute;left:-4px;right:-4px;top:calc(30px + var(--f)*5.5px);height:4px;background:var(--az)}.mes i.ini{left:5px;border-radius:2px 0 0 2px}.mes i.fin{right:5px;border-radius:0 2px 2px 0}.mes i.ini.fin{border-radius:2px}.mes .hoy{background:var(--y);font-weight:700}.mes [aria-pressed=true]{border-color:var(--n)}
 .hor{font-size:20px;font-weight:700;width:58px;flex:none;font-variant-numeric:tabular-nums}.dos{display:grid;grid-template-columns:3fr 2fr;gap:10px}
 .bola{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center}.tin{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}.tin button{min-width:0;min-height:0;width:44px;height:44px;border-radius:50%;border:3px solid var(--g)}.tin [aria-pressed=true]{box-shadow:0 0 0 3px var(--n)}
 /* Cada Centinela se ve como lo que es: su pantalla */
@@ -55,7 +55,7 @@ ul{list-style:none;margin:0;padding:0}
 .pan .no span{border:2px solid currentColor;border-radius:4px;padding:.5cqw 2cqw;overflow:hidden;text-overflow:ellipsis}
 .pan .no .me{background:var(--y);color:#071230;border-color:#071230}
 .pan .ca{position:absolute;right:6cqw;top:5.4cqw;display:grid;grid-template-columns:repeat(7,4.2cqw);gap:.7cqw .3cqw;font-size:2.7cqw;text-align:center;font-variant-numeric:tabular-nums;font-weight:500}
-.pan .ca i{font-style:normal;line-height:3.9cqw;border-radius:3px}.pan .ca .c{background:var(--y);color:#071230}.pan .ca .h{background:currentColor}.pan .ca .h b{color:#F7F9FB}.pan.negro .ca .h b,.pan.azul .ca .h b,.pan.verde .ca .h b,.pan.vino .ca .h b{color:#000}
+.pan .ca i{font-style:normal;line-height:3cqw;height:3.9cqw;border-radius:3px;position:relative}.pan .ca s{position:absolute;left:-.2cqw;right:-.2cqw;top:calc(3cqw + var(--f)*.6cqw);height:.45cqw}.pan .ca s.ini{left:.5cqw}.pan .ca s.fin{right:.5cqw}.pan .ca .h{background:linear-gradient(currentColor,currentColor) 0 0/100% 3cqw no-repeat}.pan .ca .h b{color:#F7F9FB}.pan.negro .ca .h b,.pan.azul .ca .h b,.pan.verde .ca .h b,.pan.vino .ca .h b{color:#000}
 .pan.fuera>*{opacity:.4}
 .pie{display:flex;align-items:center;gap:12px;margin-top:10px}
 .pie>div{flex:1;min-width:0}.pie b{display:block;font-size:22px;line-height:1.2;font-weight:600;overflow-wrap:anywhere}
@@ -122,7 +122,7 @@ dialog form,dialog>div{padding:22px 20px calc(24px + env(safe-area-inset-bottom)
 <script src="vivo.js"></script>
 <script>
 const $ = (s, r = document) => r.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const VERSION = '1.0.33'; // la pone publica.sh
+const VERSION = '1.0.35'; // la pone publica.sh
 const APP = ''; // dirección pública del APK, cuando la haya
 /* Iconos propios, todos en la misma rejilla de 24 */
 const D = {
@@ -153,9 +153,10 @@ const f2 = (d, o) => new Date(d).toLocaleString('es-ES', o), hhmm = (d) => f2(d,
 const dia0 = (d) => new Date(d).setHours(0, 0, 0, 0), vivo = (x) => Date.now() - x.data.visto < 6e5;
 const visto = (t) => !t ? 'Esperando a que se conecte' : dia0(t) === dia0(Date.now()) ? `Visto hoy a las ${hhmm(t)}` : `Visto el ${f2(t, { day: 'numeric', month: 'long' })}`;
 function pantalla(x) {
-  const hoy = new Date(), m = de('mensaje'), a = de('aviso').filter(queda).sort((p, q) => p.data.cuando - q.data.cuando), fijos = de('aviso').filter((y) => !Nube.diario(y.data)), con = new Map(); for (let i = 0, d = new Date(dia0(hoy)); i < 28; i++, d.setDate(d.getDate() + 1)) { const y = fijos.find((z) => Nube.cae(z.data, +d)); if (y) con.set(+d, y); }
+  const hoy = new Date(), m = de('mensaje'), a = de('aviso').filter(queda).sort((p, q) => p.data.cuando - q.data.cuando);
   const l = new Date(dia0(hoy)); l.setDate(l.getDate() - (l.getDay() + 6) % 7);
-  const cal = Array.from({ length: 28 }, (_, i) => { const d = new Date(l); d.setDate(d.getDate() + i); return `<i class="${+d === dia0(hoy) ? 'h' : con.has(+d) ? 'c' : ''}" ${con.has(+d) && +d !== dia0(hoy) && con.get(+d).data.de ? `style="background:${tinta(con.get(+d).data.de)[0]};color:${tinta(con.get(+d).data.de)[1]}"` : ''}><b style="font-weight:inherit">${d.getDate()}</b></i>`; }).join('');
+  const dd = Array.from({ length: 28 }, (_, i) => new Date(l.getFullYear(), l.getMonth(), l.getDate() + i)), fr = Nube.franjas(de('aviso').map((y) => y.data), dd.map(Number), 2);
+  const cal = dd.map((d, i) => `<i class="${+d === dia0(hoy) ? 'h' : ''}"><b style="font-weight:inherit">${d.getDate()}</b>${fr[i].map((x) => franja(x, 's')).join('')}</i>`).join('');
   const para = [...new Set(m.map((y) => y.data.para))];
   return `<button class="pan ${esc(x.data.tema || 'claro')} ${vivo(x) ? '' : 'fuera'}" data-s="aparato" data-i="${esc(x.id)}" aria-label="Ajustes de ${esc(x.data.n)}"><span class="fe">${mayus(f2(hoy, { weekday: 'long', day: 'numeric', month: 'long' }))}</span><span class="ho">${hhmm(hoy)}</span><span class="ca">${cal}</span><span class="no">${para.slice(0, 2).map((p) => `<span class="me">${esc(p)}, ${m.filter((y) => y.data.para === p).length}</span>`).join('')}${a[0] ? `<span>${a[0].data.hasta ? '' : hhmm(a[0].data.cuando) + ' '}${esc(a[0].data.texto)}</span>` : ''}</span></button>`;
 }
@@ -165,6 +166,8 @@ const vacio = (t) => `<p class="s" style="margin:0">${t}</p>`;
 const antesDe = (n) => !n ? 'aviso a la hora' : n >= 1440 ? `aviso ${n / 1440 === 1 ? '1 día' : `${n / 1440} días`} antes` : n >= 60 && n % 60 === 0 ? `aviso ${n / 60} h antes` : `aviso ${n} min antes`;
 const asunto = (x, fecha) => `<li class="li"><button class="t" data-s="aviso" data-i="${esc(x.id)}" style="gap:14px">${fecha ? `<span class="dia ${dia0(x.data.cuando) === dia0(Date.now()) ? 'hoy' : ''}"><b>${new Date(x.data.cuando).getDate()}</b>${f2(x.data.cuando, { month: 'short' })}</span>` : x.data.hasta ? '' : `<b class="hor">${hhmm(x.data.cuando)}</b>`}${bola(x)}<span style="flex:1;min-width:0">${esc(x.data.texto)}<small>${x.data.hasta ? `${mayus(Nube.tramo(x.data))}${x.data.de ? `, ${esc(x.data.de)}` : ''}` : `${x.data.rep ? `${mayus(Nube.cada(x.data.rep))}, ` : ''}${fecha ? `${(x.data.rep ? String : mayus)(f2(x.data.cuando, { weekday: 'long' }))}, ${hhmm(x.data.cuando)}${x.data.de ? ', ' : ''}` : ''}${fecha ? '' : `${(x.data.rep ? String : mayus)(antesDe(x.data.antes))}`}${x.data.de ? `${fecha ? '' : ', '}${esc(x.data.de)}` : ''}`}</small></span></button><button class="x" data-a="borra" data-i="${esc(x.id)}" aria-label="Quitar ${esc(x.data.texto)}">${I('x')}</button></li>`;
 const bola = (x) => { const [f, t] = tinta(x.data.de); return `<span class="bola" style="background:${f};color:${t}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${Nube.icono(x.data.texto)}"/></svg></span>`; };
+// Una franja por asunto, con el color que tiene su persona en Familia
+const franja = (x, e) => `<${e} class="${x.ini ? 'ini ' : ''}${x.fin ? 'fin' : ''}" style="--f:${x.fila};background:${x.a.de || gente().length ? tinta(x.a.de)[0] : 'var(--y)'}"></${e}>`;
 let mes = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime(), elegido = dia0(Date.now());
 const H = {
   casa() {
@@ -177,9 +180,9 @@ const H = {
   calendario() {
     const av = de('aviso').sort((a, b) => a.data.cuando - b.data.cuando);
     const m = new Date(mes), ini = new Date(m); ini.setDate(1 - (m.getDay() + 6) % 7); const hoy = dia0(Date.now()), sem = Math.ceil(((m.getDay() + 6) % 7 + new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()) / 7);
-    const dias = Array.from({ length: sem * 7 }, (_, i) => { const d = new Date(ini); d.setDate(d.getDate() + i); return d; }); const caen = (d, todo) => av.filter((x) => (todo || !Nube.diario(x.data)) && Nube.cae(x.data, d)); const del = caen(elegido, true), luego = av.filter((x) => dia0(x.data.cuando) > Math.max(elegido, hoy - 1) && dia0(x.data.cuando) !== elegido).slice(0, 5);
+    const dias = Array.from({ length: sem * 7 }, (_, i) => { const d = new Date(ini); d.setDate(d.getDate() + i); return d; }); const fr = Nube.franjas(av.map((x) => x.data), dias.map(Number)); const caen = (d, todo) => av.filter((x) => (todo || !Nube.diario(x.data)) && Nube.cae(x.data, d)); const del = caen(elegido, true), luego = av.filter((x) => dia0(x.data.cuando) > Math.max(elegido, hoy - 1) && dia0(x.data.cuando) !== elegido).slice(0, 5);
     return `<div class="e"><button data-a="mes" data-i="-1" aria-label="Mes anterior">${I('izq')}</button><h2>${mayus(f2(m, { month: 'long', year: 'numeric' }))}</h2><button data-a="mes" data-i="1" aria-label="Mes siguiente">${I('der')}</button></div>
-      <div class="mes">${[...'LMXJVSD'].map((x) => `<small>${x}</small>`).join('')}${dias.map((d) => { const suyos = caen(+d), n = suyos.length; return `<button class="${d.getMonth() !== m.getMonth() ? 'otro ' : ''}${+d === hoy ? 'hoy ' : ''}" aria-pressed="${+d === elegido}" aria-label="${f2(d, { day: 'numeric', month: 'long' })}${n ? `, ${n === 1 ? '1 asunto' : `${n} asuntos`}` : ''}" data-a="diaDe" data-i="${+d}">${d.getDate()}<span>${suyos.slice(0, 3).map((x) => `<i ${x.data.hasta ? 'class="tira"' : ''} style="background:${x.data.de ? tinta(x.data.de)[0] : 'var(--n)'}"></i>`).join('')}</span></button>`; }).join('')}</div>
+      <div class="mes">${[...'LMXJVSD'].map((x) => `<small>${x}</small>`).join('')}${dias.map((d, k) => { const suyos = caen(+d), n = suyos.length; return `<button class="${d.getMonth() !== m.getMonth() ? 'otro ' : ''}${+d === hoy ? 'hoy ' : ''}" aria-pressed="${+d === elegido}" aria-label="${f2(d, { day: 'numeric', month: 'long' })}${n ? `, ${n === 1 ? '1 asunto' : `${n} asuntos`}` : ''}" data-a="diaDe" data-i="${+d}">${d.getDate()}${fr[k].map((x) => franja(x, 'i')).join('')}</button>`; }).join('')}</div>
       <div class="e" style="margin-top:6px"><h2>${elegido === hoy ? 'Hoy' : mayus(f2(elegido, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2><button class="b am" data-s="aviso">${I('mas')}Añadir</button></div>
       <ul>${del.map((x) => asunto(x)).join('') || vacio('Nada este día.')}</ul>
       ${luego.length ? `<h2 style="margin-top:10px">Después</h2><ul>${luego.map((x) => asunto(x, true)).join('')}</ul>` : ''}`;
@@ -202,7 +205,7 @@ const H = {
     return `<div class="gen">${p.length > 1 ? `<button data-s="todos"><span class="av" style="background:var(--n);color:#fff">${I('gente')}</span>Todos</button>` : ''}${p.map((x) => `<button data-s="persona" data-i="${esc(x.id)}">${cara(x.data.n, '', m.filter((y) => y.data.para === x.data.n || falta(y, x.data.n)).length)}${esc(x.data.n)}</button>`).join('')}<button data-s="personaNueva"><span class="av nu">${I('mas')}</span>Añadir</button></div>
       ${p.length ? vacio(p.length > 1 ? 'Toca a alguien, o a Todos, para dejar un mensaje.' : 'Toca a alguien para dejarle un mensaje.') : vacio('Añade a los de casa para poder dejarles mensajes.')}
       <h2 style="margin-top:12px">Mensajes sin leer</h2>
-      <ul>${m.map((x) => `<li class="li" style="padding:10px 0">${cara(x.data.para, 'p')}<span class="t">${esc(x.data.texto)}<small>${x.data.de ? `De ${esc(x.data.de)} para` : 'Para'} ${x.data.para === 'Todos' ? 'todos' : esc(x.data.para)}, ${dia0(x.data.cuando) === dia0(Date.now()) ? 'hoy' : 'el ' + f2(x.data.cuando, { day: 'numeric', month: 'long' })} a las ${hhmm(x.data.cuando)}${x.data.leidos?.length ? `. Leído por ${esc(x.data.leidos.join(', '))}` : ''}</small></span><button class="x" data-a="borra" data-i="${esc(x.id)}" aria-label="Quitar el mensaje">${I('x')}</button></li>`).join('') || vacio('No hay ninguno. Aquí también verás los que se dejen hablando con Centinela.')}</ul>`;
+      <ul>${m.map((x) => `<li class="li" style="padding:10px 0">${cara(x.data.de || x.data.para, 'p')}<span class="t">${esc(x.data.texto)}<small>${x.data.de ? `De ${esc(x.data.de)} para` : 'Para'} ${x.data.para === 'Todos' ? 'todos' : esc(x.data.para)}, ${dia0(x.data.cuando) === dia0(Date.now()) ? 'hoy' : 'el ' + f2(x.data.cuando, { day: 'numeric', month: 'long' })} a las ${hhmm(x.data.cuando)}${x.data.leidos?.length ? `. Leído por ${esc(x.data.leidos.join(', '))}` : ''}</small></span><button class="x" data-a="borra" data-i="${esc(x.id)}" aria-label="Quitar el mensaje">${I('x')}</button></li>`).join('') || vacio('No hay ninguno. Aquí también verás los que se dejen hablando con Centinela.')}</ul>`;
   },
   ajustes: () => `<ul><li class="li">${I('casa')}<span class="t">${esc(Nube.hogar()?.n)}<small>Hogar de Rancho</small></span></li><li class="li">${I('gente')}<span class="t">${esc(Nube.correo())}<small>${Nube.esAdmin() ? 'Tu cuenta. Eres administrador' : 'Tu cuenta'}</small></span></li><li class="li">${I('escudo')}<span class="t">Quién ve esto<small>Las personas de este hogar en Rancho y los Centinelas enlazados.</small></span></li></ul>
     <h2 style="margin-top:6px">Avisos en este móvil</h2><p class="s" style="margin:0">Si suena una alarma o un temporizador y nadie lo para en ocho segundos, te llega una notificación.</p>
@@ -256,14 +259,14 @@ function pinta() {
 let ocupado = false, otra = false;
 async function trae() {
   if (!Nube.conectada()) return; if (ocupado) { otra = true; return; } ocupado = true;
-  try { const d = await Nube.sincroniza(); if (d && Nube.conectada()) { if (!otra) { compra = d.compra; datos = d.datos || []; } listo = true; const a = document.activeElement; if (!(a?.closest('#m') && a.tagName === 'INPUT' && a.value)) { const f = a?.closest('#m [data-f=cosa]') && a.tagName === 'INPUT'; pinta(); if (f) $('[data-f=cosa] input')?.focus(); } } }
+  try { const hay = Nube.porMandar(), d = await Nube.sincroniza(); if (d && hay) Vivo.cambio(); if (d && Nube.conectada()) { if (!otra) { compra = d.compra; datos = d.datos || []; } listo = true; const a = document.activeElement; if (!(a?.closest('#m') && a.tagName === 'INPUT' && a.value)) { const f = a?.closest('#m [data-f=cosa]') && a.tagName === 'INPUT'; pinta(); if (f) $('[data-f=cosa] input')?.focus(); } } }
   catch (e) { if (!Nube.conectada()) entrada('La sesión ha caducado. Vuelve a entrar.'); else avisa(e.estado ? 'No se ha podido guardar. Se volverá a intentar.' : 'Sin internet. Se enviará cuando vuelva.'); }
   finally { ocupado = false; if (otra) { otra = false; trae(); } }
 }
 function dato(id, kind, data, deleted) { Nube.manda('d', { id, kind, data, deleted }); datos = (datos || []).filter((x) => x.id !== id); if (!deleted) datos.unshift({ id, kind, data }); pinta(); trae(); }
 function deCompra(x) { Nube.manda('c', x); const pone = (v, si) => { const r = v.filter((y) => y.id !== x.id); if (si && !x.deleted) r.unshift(x); return r; }; compra = pone(compra, true); }
 const busca = (i) => datos.find((x) => x.id === i), limpio = (t) => mayus(t.trim());
-async function dentro() { pinta(); await trae(); if (Nube.conectada()) { repasaAvisos(); miraSiAdmin(); } if (codigo) S.acepta(); }
+async function dentro() { pinta(); await trae(); if (Nube.conectada()) { repasaAvisos(); miraSiAdmin(); canal(); } if (codigo) S.acepta(); }
 // ¿Hay un Puesto de mando más nuevo que el que está abierto?
 let nueva = '';
 const masNueva = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
@@ -278,16 +281,17 @@ const tele = (h) => { $('#v').innerHTML = h; if (!$('#v').open) $('#v').showModa
 let lente = 'user', suena = 0;
 async function empieza(i, v) {
   const x = puede(i); if (!x) return; lente = 'user';
-  tele(`<div><div class="e"><div style="min-width:0"><h2>${esc(x.data.n)}</h2><span class="s" id="es">Llamando…</span></div></div><div class="cua"><p id="qu"><span class="av nu" style="border-style:solid;border-color:#fff;margin:auto">${I(v ? 'video' : 'tel')}</span></p><video id="el" autoplay playsinline hidden></video><video id="ym" autoplay playsinline muted hidden></video></div><div class="acc"><button data-a="mudo" aria-pressed="false">${I('micro')}Silenciar</button><button data-a="miCam" aria-pressed="false">${I('video')}Cámara</button><button data-a="gira" id="gi" hidden>${I('gira')}Girar</button><button class="fin" data-a="fin">${I('cuelga')}Colgar</button></div></div>`);
+  tele(`<div><div class="e"><div style="min-width:0"><h2>${esc(x.data.n)}</h2><span class="s" id="es">Llamando…</span></div></div><div class="cua"><p id="qu"><span class="av nu" style="border-style:solid;border-color:#fff;margin:auto">${I(v ? 'video' : 'tel')}</span></p><video id="el" autoplay playsinline muted hidden></video><video id="ym" autoplay playsinline muted hidden></video></div><div class="acc"><button data-a="mudo" aria-pressed="false">${I('micro')}Silenciar</button><button data-a="miCam" aria-pressed="false">${I('video')}Cámara</button><button data-a="gira" id="gi" hidden>${I('gira')}Girar</button><button class="fin" data-a="fin">${I('cuelga')}Colgar</button></div></div>`);
   await canal(); Vivo.llama(i, x.data.n, v);
 }
 const estado = (t) => { if ($('#es')) $('#es').textContent = t; };
 function ajustaTele() { const x = Vivo.llamada(); if (!x || !$('#el')) return; $('#el').hidden = !x.suCam || x.estado !== 'habla'; $('#qu').hidden = !$('#el').hidden; $('#ym').hidden = !x.cam; $('#gi').hidden = !x.cam; $('#ym').style.transform = lente === 'user' ? '' : 'none'; $('[data-a=miCam]').setAttribute('aria-pressed', !!x.cam); }
 Vivo.al = (q, x, y) => {
-  if (q === 'suena') estado('Está sonando…');
+  if (q === 'cambio') trae();
+  else if (q === 'suena') estado('Está sonando…');
   else if (q === 'mia') { corre('#ym', x); ajustaTele(); }
   else if (q === 'cam') { if (Vivo.llamada()?.estado !== 'habla') estado('Conectando…'); ajustaTele(); }
-  else if (q === 'une') { corre('#el', x.suyo); ajustaTele(); clearInterval(suena); const f = () => { const s = Math.floor((Date.now() - x.desde) / 1000); estado(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); }; f(); suena = setInterval(f, 1000); }
+  else if (q === 'une') { corre('#el', x.suyo); ajustaTele(); clearInterval(suena); const f = () => { const s = Math.floor((Date.now() - x.desde) / 1000); estado(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${x.puente ? ', por la conexión de reserva' : ''}`); }; f(); suena = setInterval(f, 1000); }
   else if (q === 'acaba') {
     clearInterval(suena); if ($('#v').open) $('#v').close(); $('#v').innerHTML = ''; const n = y.n;
     const t = { medios: 'No puedo usar el micrófono o la cámara. Dale permiso en los ajustes del navegador.', internet: 'No hay conexión para llamar.', ocupado: `${n} está en otra llamada.`, no: `En ${n} no pueden contestar ahora.`, nadie: `En ${n} no contesta nadie.`, fallo: `${n} no responde. Puede estar apagado o sin actualizar.`, red: 'La red de este móvil no ha dejado conectar. Prueba con otra wifi.', corte: 'Se ha cortado.' }[x]; if (t) avisa(t);
@@ -300,7 +304,7 @@ async function mira(i) {
   tele(`<div><div class="e"><div style="min-width:0"><h2>${esc(x.data.n)}</h2><span class="s" id="es">Encendiendo la cámara…</span></div></div><div class="cua"><p id="qu">Allí saldrá un aviso con tu nombre.</p><video id="el" autoplay playsinline muted hidden></video><img id="fo" alt="Lo que ve la cámara" hidden></div><div class="acc"><button data-a="foto" data-i="${esc(x.data.n)}">${I('foto')}Guardar</button><button data-a="deVer" data-i="${esc(i)}">${I('video')}Llamar</button><button data-a="alerta" data-i="${esc(i)}">${I('sirena')}<span>Sirena</span></button><button class="fin" data-a="fin">${I('x')}Cerrar</button></div></div>`);
   await canal(); Vivo.mira(i, (q, d) => {
     if (q === 've') { corre('#el', d); $('#el').hidden = false; $('#fo').hidden = $('#qu').hidden = true; estado('En directo'); }
-    else if (q === 'foto') { $('#fo').src = d; $('#fo').hidden = false; $('#el').hidden = $('#qu').hidden = true; estado('Una imagen por segundo: la red no deja vídeo'); }
+    else if (q === 'foto') { $('#fo').src = d; $('#fo').hidden = false; $('#el').hidden = $('#qu').hidden = true; estado('En directo, por la conexión de reserva'); }
     else if (q === 'fin' && d && $('#qu')) { $('#el').hidden = $('#fo').hidden = true; $('#qu').hidden = false; $('#qu').textContent = d; estado('Cámara apagada'); }
   });
 }

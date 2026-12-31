@@ -148,6 +148,18 @@
   }
   /** ¿Cae en ese día? (dia: medianoche) */
   const cae = (a, dia) => { const c = new Date(a.cuando).setHours(0, 0, 0, 0); return dia === c || (!!a.hasta && dia > c && dia <= a.hasta) || (!!a.rep && dia > c && new Date(prox(a.cuando, a.rep, dia - 1)).setHours(0, 0, 0, 0) === dia); };
+  /** Franjas del calendario. dias: medianoches seguidas empezando en lunes. Devuelve, por día, hasta «max» franjas {a, fila, ini, fin}.
+      Lo que dura varios días va siempre en la misma fila, para que la línea salga continua */
+  function franjas(avisos, dias, max = 3) {
+    const r = dias.map(() => []), l = avisos.filter((a) => !diario(a)).sort((a, b) => dia0(a.cuando) - dia0(b.cuando) || (b.hasta || 0) - (a.hasta || 0) || a.cuando - b.cuando);
+    for (const a of l) {
+      const en = dias.map((d, i) => cae(a, d) ? i : -1).filter((i) => i >= 0); if (!en.length) continue;
+      if (!a.hasta) { for (const i of en) { const f = libre(r, [i], max); if (f >= 0) r[i].push({ a, fila: f, ini: true, fin: true }); } continue; }
+      for (let s = 0; s < dias.length; s += 7) { const v = en.filter((i) => i >= s && i < s + 7); if (!v.length) continue; const f = libre(r, v, max); if (f >= 0) for (const i of v) r[i].push({ a, fila: f, ini: dias[i] === dia0(a.cuando), fin: dias[i] === a.hasta }); }
+    }
+    return r;
+  }
+  const dia0 = (t) => new Date(t).setHours(0, 0, 0, 0), libre = (r, v, max) => { for (let f = 0; f < max; f++) if (v.every((i) => !r[i].some((x) => x.fila === f))) return f; return -1; };
   /** Cuándo deja de estar pendiente. Lo que dura varios días (hasta: medianoche del último), al acabar ese día */
   const fin = (a) => a.hasta ? new Date(a.hasta).setHours(23, 59, 59, 999) : a.cuando;
   /** «Del lunes 4 al miércoles 6 de enero» */
@@ -183,5 +195,5 @@
     return { a: s.endpoint, permiso: `vapid t=${j}.${firma}, k=${casa.pub}`, cuerpo: btoa(String.fromCharCode(...cuerpo)) };
   }
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  g.Nube = { DIRECTO: `${URL_.replace('https', 'wss')}/realtime/v1/websocket?apikey=${CLAVE}&vsn=1.0.0`, miraAdmin, admins, esAdmin: () => admin, prox, cae, fin, tramo, diario, cada, casaNueva, nuevaClave, sobre, de64, b64, icono, tinta, TINTA, pideEnlace, miraEnlace, acepta, quita, marca, conQR: () => !!ses?.llave, entra, elige, sal, manda, sincroniza, producto, id, conectada: () => !!(ses && hogar), aMedias: () => !!ses && !hogar, caducada: () => !ses && !!hogar, hogar: () => hogar, correo: () => ses?.correo || '', nombre: () => ses?.nombre || '', sinTabla: () => sinTabla, tablas: TABLA };
+  g.Nube = { DIRECTO: `${URL_.replace('https', 'wss')}/realtime/v1/websocket?apikey=${CLAVE}&vsn=1.0.0`, miraAdmin, admins, esAdmin: () => admin, prox, cae, fin, tramo, franjas, diario, cada, casaNueva, nuevaClave, sobre, de64, b64, icono, tinta, TINTA, pideEnlace, miraEnlace, acepta, quita, marca, porMandar: () => Object.keys(cola).length > 0, conQR: () => !!ses?.llave, entra, elige, sal, manda, sincroniza, producto, id, conectada: () => !!(ses && hogar), aMedias: () => !!ses && !hogar, caducada: () => !ses && !!hogar, hogar: () => hogar, correo: () => ses?.correo || '', nombre: () => ses?.nombre || '', sinTabla: () => sinTabla, tablas: TABLA };
 })(typeof window !== 'undefined' ? window : globalThis);
